@@ -2,6 +2,7 @@ import { diferencias, type AccionAuditoria, type ContenidoAuditado } from "./aud
 import { AREAS_POR_DEFECTO, type AreaEmpresa } from "./areas";
 import { areasDesdeDocumento, describirCambioAreas } from "./areas-rules";
 import { cambioVisibleMarca } from "./marca-presentacion";
+import { camposDesdeDocumento, describirCambioCampos } from "./campos-adicionales-rules";
 
 // Lo que se le muestra al administrador de un cambio. Si `antes` y `despues` faltan, es una frase suelta
 // (por ejemplo "Se archivo el area X") y solo se muestra la etiqueta.
@@ -48,6 +49,9 @@ export function describirCambios(recurso: string, antes: ContenidoAuditado | nul
   const [coleccion] = recurso.split("/");
   if (recurso === "config/marca") return diferencias(antes, despues).map(cambioVisibleMarca);
   if (recurso === "config/areas") return describirCambioAreas(itemsDe(antes), itemsDe(despues)).map((etiqueta) => ({ etiqueta }));
+  if (recurso === "config/camposAdicionales") {
+    return describirCambioCampos(camposDesdeDocumento(antes), camposDesdeDocumento(despues)).map((etiqueta) => ({ etiqueta }));
+  }
   if (coleccion === "catalogoServicios") return cambiosGenericos(antes, despues, ETIQUETA_SERVICIO);
   if (coleccion === "categorias") return cambiosGenericos(antes, despues, ETIQUETA_CATEGORIA);
   return diferencias(antes, despues).map((d) => ({ etiqueta: d.campo, antes: valorSimple(d.campo, d.antes), despues: valorSimple(d.campo, d.despues) }));
@@ -56,6 +60,7 @@ export function describirCambios(recurso: string, antes: ContenidoAuditado | nul
 export function nombreRecurso(recurso: string): string {
   if (recurso === "config/marca") return "Marca y textos";
   if (recurso === "config/areas") return "Areas de la empresa";
+  if (recurso === "config/camposAdicionales") return "Campos del formulario";
   if (recurso.startsWith("catalogoServicios/")) return "Servicio";
   if (recurso.startsWith("categorias/")) return "Categoria";
   return recurso;

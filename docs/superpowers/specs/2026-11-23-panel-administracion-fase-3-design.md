@@ -14,7 +14,7 @@ y el historial. Se quiere que un admin agregue ese tipo de campos desde el panel
 ## Alcance
 
 **Entra:** campos adicionales que se muestran en la sección "Solicitud" del formulario, para todos los servicios o solo para
-los que el admin elija. Se capturan al crear el ticket, se ven y se editan en el detalle del ticket (mientras la solicitud sea editable),
+los servicios o categorías que el admin elija. Se capturan al crear el ticket, se ven y se editan en el detalle del ticket (mientras la solicitud sea editable),
 quedan en el historial del ticket y salen en la exportación a Excel.
 
 **No entra:**
@@ -36,8 +36,8 @@ quedan en el historial del ticket y salen en la exportación a Excel.
 - **Nada se borra:** un campo se archiva y se puede restaurar.
 - **Tipo inmutable:** una vez creado, el tipo del campo no cambia (un texto no se convierte en fecha con datos ya capturados).
   Para cambiar el tipo se archiva y se crea otro.
-- **Aplicación por servicio, no por categoría:** "Todos los servicios" o una lista de servicios concretos.
-  *(Por confirmar: agregar "toda una categoría" es una extensión pequeña si se necesita.)*
+- **Aplicación por servicios y/o categorías:** un campo aplica a *todos los servicios* (sin selección) o a lo que se elija:
+  servicios concretos, categorías completas, o ambos. Aplica a un servicio si el servicio está elegido **o** su categoría lo está.
 - **La validación vive en el cliente**, igual que el resto del formulario de ticket (los tickets se crean desde el navegador con
   reglas de Firestore). Las reglas solo garantizan forma y tamaño. El servidor valida las *definiciones*.
 
@@ -52,7 +52,7 @@ quedan en el historial del ticket y salen en la exportación a Excel.
 | Sí / No | Dos botones | `true` / `false` | si es obligatorio, debe contestarse |
 | Lista de opciones | Desplegable de una opción | texto de la opción elegida | debe ser una de las opciones vigentes |
 
-Cada campo, además del tipo, tiene: pregunta (etiqueta), texto de ayuda opcional, obligatorio u opcional, y a qué servicios aplica.
+Cada campo, además del tipo, tiene: pregunta (etiqueta), texto de ayuda opcional, obligatorio u opcional, y a qué servicios o categorías aplica.
 
 ## Datos
 
@@ -68,7 +68,8 @@ CampoAdicional {
   tipo: "texto" | "textoLargo" | "numero" | "fecha" | "siNo" | "lista"
   obligatorio: boolean
   opciones: string[]            // solo tipo "lista": de 2 a 30, cada una hasta 60, sin repetir
-  servicios: string[]           // [] = todos los servicios; si no, ids de servicio (p. ej. "JUR-C005")
+  servicios: string[]           // ids de servicio (p. ej. "JUR-C005")
+  categorias: string[]          // nombres de categoría (p. ej. "Contratos"); servicios y categorias vacios = todos los servicios
   archivado: boolean
 }
 ```
@@ -93,7 +94,7 @@ Hasta 30 elementos. Solo se guardan los campos que se contestaron (un opcional v
 
 `domain/tickets/campos-adicionales-rules.ts`:
 
-- `camposAplicables(definiciones, servicioId, yaContestados?)`: las activas que aplican al servicio, en orden, más las que el ticket ya
+- `camposAplicables(definiciones, servicio, yaContestados?)` (`servicio` = id y categoría): las activas que aplican al servicio, en orden, más las que el ticket ya
   tiene contestadas aunque hoy estén archivadas o no apliquen al servicio (para que al editar no desaparezca nada).
 - `validarRespuestas(aplicables, valores)`: errores por campo, con claves `campoAdicional:{id}` y mensajes simples
   ("Contesta: Número de proveedor", "Elige una de las opciones", "Captura una fecha valida").
@@ -105,8 +106,8 @@ Hasta 30 elementos. Solo se guardan los campos que se contestaron (un opcional v
 
 - `validarDefiniciones(entrada, actuales, idsServicioExistentes)`: forma y límites; ids únicos; etiqueta no repetida (sin importar
   acentos ni mayúsculas, también contra archivados); `tipo` de un id existente no cambia; **ninguna definición existente se quita**
-  (solo se archiva); opciones únicas y entre 2 y 30 en `lista`; `servicios` solo con ids existentes en el catálogo; máximo de
-  activas por servicio.
+  (solo se archiva); opciones únicas y entre 2 y 30 en `lista`; `servicios` y `categorias` solo con ids y nombres existentes en el catálogo; máximo de
+  activas por servicio (por servicio o por categoría).
 - `crearCampo(etiqueta, tipo, existentes)`: genera el id siguiente libre.
 - `describirCambioCampos(antes, despues)`: frases para "Antes / Ahora" y el historial: "Se agregó el campo X", "Se archivó el campo X",
   "El campo X ahora es obligatorio", "Cambió el texto del campo X", "El campo X ahora aplica a 3 servicios", "Cambió el orden de los campos".
@@ -133,14 +134,14 @@ Recordatorio: `firestore.rules` está en `.gitignore`, no viaja con el repositor
 
 ### Configuración > pestaña "Campos del formulario" (solo admin)
 
-- Lista de campos con su pregunta, tipo, si es obligatorio, a qué servicios aplica ("Todos" o "3 servicios") y su estado. Botones:
+- Lista de campos con su pregunta, tipo, si es obligatorio, a qué aplica ("Todos los servicios", "3 servicios", "2 categorías") y su estado. Botones:
   subir, bajar, editar, archivar y restaurar.
 - Agregar o editar un campo en un panel con: pregunta, texto de ayuda, tipo (solo al crear; al editar se muestra pero no se cambia, con
   la explicación), obligatorio u opcional, opciones (para lista: una por renglón, con aviso de cuántas van), y "Aplica a": *Todos los
-  servicios* o *Solo estos servicios*, con una lista de servicios con buscador agrupada por categoría.
+  servicios* o *Solo lo que elija*: casillas de categorías completas y una lista de servicios con buscador agrupada por categoría.
 - **Vista previa** del campo tal como lo verá el solicitante, usando el mismo componente del formulario.
 - "Revisar cambios" abre `ConfirmarCambio` con las frases de `describirCambioCampos`. Solo ahí se guarda.
-- Los servicios archivados siguen mostrándose en la lista de selección (marcados), porque un campo puede seguir ligado a ellos.
+- Los servicios y categorías archivados siguen mostrándose en la selección (marcados), porque un campo puede seguir ligado a ellos.
 
 ### Nuevo ticket
 

@@ -43,6 +43,7 @@ export function HistorialCambiosPanel() {
     // Deshacer una creacion archiva lo creado; en un primer guardado de configuracion vuelve a los valores del codigo.
     const sinEstadoPrevio: Record<string, unknown> =
       aRevertir.recurso === "config/areas" ? { items: AREAS_POR_DEFECTO }
+        : aRevertir.recurso === "config/camposAdicionales" ? { items: [] }
         : aRevertir.recurso === "config/marca" ? { ...MARCA_POR_DEFECTO }
           : { ...actual, archivado: true };
     const destino = contenidoARestaurar(aRevertir) ?? sinEstadoPrevio;

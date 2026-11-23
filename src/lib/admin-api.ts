@@ -1,6 +1,7 @@
 import { auth } from "./firebase";
 import type { Marca, CampoLogoMarca } from "@/domain/admin/marca";
 import type { AreaEmpresa } from "@/domain/admin/areas";
+import type { CampoAdicional } from "@/types/campos-adicionales";
 import type { ServicioInput } from "@/domain/catalogo/catalogo-repository";
 import type { BadgeTone } from "@/types/badge";
 
@@ -66,4 +67,9 @@ export async function actualizarTonoCategoriaAdmin(id: string, tono: BadgeTone, 
 
 export async function cambiarArchivadoCategoria(id: string, archivado: boolean, version: number): Promise<void> {
   await llamar(`/api/admin/categorias/${encodeURIComponent(id)}/archivo`, { method: "POST", json: { archivado, version } });
+}
+
+export async function guardarCamposAdicionales(items: CampoAdicional[], version: number): Promise<number> {
+  const data = await llamar("/api/admin/campos", { method: "PUT", json: { items, version } });
+  return data.version as number;
 }

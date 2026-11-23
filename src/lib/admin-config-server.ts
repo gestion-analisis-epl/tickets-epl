@@ -6,6 +6,7 @@ import {
   type AccionAuditoria, type ActorAuditoria, type ContenidoAuditado, type EntradaAuditoria,
 } from "@/domain/admin/auditoria-rules";
 import { AREAS_POR_DEFECTO, ID_AREAS } from "@/domain/admin/areas";
+import { ID_CAMPOS, type ServicioCategoria } from "@/domain/admin/campos-adicionales";
 import { MARCA_POR_DEFECTO } from "@/domain/admin/marca";
 import { validarMarca } from "@/domain/admin/marca-rules";
 import { puedeArchivarCategoria } from "@/domain/catalogo/categoria-rules";
@@ -28,6 +29,7 @@ const COLECCIONES_ADMIN = [COLECCION_CONFIG, COLECCION_SERVICIOS, COLECCION_CATE
 const DEFECTOS: Record<string, ContenidoAuditado> = {
   [ID_MARCA]: { ...MARCA_POR_DEFECTO },
   [ID_AREAS]: { items: AREAS_POR_DEFECTO.map((a) => ({ ...a })) },
+  [ID_CAMPOS]: { items: [] },
 };
 
 export async function actorDe(uid: string): Promise<ActorAuditoria> {
@@ -107,6 +109,16 @@ export async function idsDeColeccion(coleccion: string): Promise<string[]> {
 export async function leerCategorias(): Promise<{ nombre: string; orden: number; archivado: boolean }[]> {
   const snap = await getAdminDb().collection(COLECCION_CATEGORIAS).get();
   return snap.docs.map((d) => ({ nombre: d.id, orden: Number(d.data().orden ?? 0), archivado: d.data().archivado === true }));
+}
+
+// Servicios (id y categoria) y nombres de categoria que existen, para validar a que aplica un campo adicional.
+export async function leerCatalogoParaCampos(): Promise<{ servicios: ServicioCategoria[]; categorias: string[] }> {
+  const db = getAdminDb();
+  const [servicios, categorias] = await Promise.all([db.collection(COLECCION_SERVICIOS).get(), db.collection(COLECCION_CATEGORIAS).select().get()]);
+  return {
+    servicios: servicios.docs.map((d) => ({ id: d.id, categoria: String(d.data().categoria ?? "") })),
+    categorias: categorias.docs.map((d) => d.id),
+  };
 }
 
 // Aplica las reglas de "no se puede archivar" (servicio con formulario especial, categoria en uso).

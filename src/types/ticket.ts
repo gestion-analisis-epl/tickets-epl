@@ -1,5 +1,6 @@
 import type { Categoria } from "./catalogo";
 import type { ResumenContratoTicket } from "./resumen-contrato";
+import type { RespuestaCampoAdicional } from "./campos-adicionales";
 
 export const ESTATUS_VALUES = [
   "Recepcion de solicitud",
@@ -122,6 +123,8 @@ export interface Ticket {
   servicioId: string; // referencia a CatalogoServicio.id
   descripcion: string;
   documentacion: string[]; // URLs de Storage
+  // Respuestas a los campos adicionales del formulario (Configuracion > Campos del formulario). Ausente en tickets previos.
+  camposAdicionales?: RespuestaCampoAdicional[];
   etiquetasDocumentos?: EtiquetaDocumento[]; // la escribe el servidor (IA o edicion manual de Legal)
   satisfaccion?: number; // 1-10, la llena el solicitante al cierre
   comentarioSatisfaccion?: string; // opcional, junto con satisfaccion
