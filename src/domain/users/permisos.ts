@@ -9,6 +9,7 @@ export const PERMISOS = [
   "editar_catalogo",
   "ver_historial",
   "usar_mantenimiento",
+  "administrar_sistema",
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
@@ -23,6 +24,7 @@ export const ETIQUETA_PERMISO: Record<Permiso, string> = {
   editar_catalogo: "Editar catalogo y categorias",
   ver_historial: "Ver el historial de cualquier ticket",
   usar_mantenimiento: "Usar mantenimiento",
+  administrar_sistema: "Administrar el sistema (marca, textos, catalogos)",
 };
 
 const ADMIN_LIKE: Role[] = ["admin", "gerente_juridico"];
@@ -35,10 +37,11 @@ export const PERMISOS_BASE: Record<Permiso, Role[]> = {
   editar_catalogo: ADMIN_LIKE,
   ver_historial: ADMIN_LIKE,
   usar_mantenimiento: ADMIN_LIKE,
+  administrar_sistema: ["admin"],
 };
 
 // Solo el rol admin puede tener estos, ni el ajuste de un usuario los concede a otro rol.
-const SOLO_ROL_ADMIN: Permiso[] = ["eliminar_tickets"];
+const SOLO_ROL_ADMIN: Permiso[] = ["eliminar_tickets", "administrar_sistema"];
 
 export interface SujetoPermisos {
   role: Role;

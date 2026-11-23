@@ -3,15 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { usePermiso } from "@/hooks/use-permiso";
 
 const TABS = [
-  { label: "Usuarios", href: "/configuracion" },
-  { label: "Estilos", href: "/configuracion/estilos" },
-  { label: "Mantenimiento", href: "/configuracion/mantenimiento" },
+  { label: "Usuarios", href: "/configuracion", soloAdministrador: false },
+  { label: "Personalizar", href: "/configuracion/personalizar", soloAdministrador: true },
+  { label: "Historial de cambios", href: "/configuracion/historial", soloAdministrador: true },
+  { label: "Estilos", href: "/configuracion/estilos", soloAdministrador: false },
+  { label: "Mantenimiento", href: "/configuracion/mantenimiento", soloAdministrador: false },
 ];
 
 export default function ConfiguracionLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const puedeAdministrar = usePermiso("administrar_sistema");
+  const tabs = TABS.filter((t) => !t.soloAdministrador || puedeAdministrar);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
@@ -21,7 +26,7 @@ export default function ConfiguracionLayout({ children }: { children: React.Reac
       </div>
 
       <div className="flex gap-1 border-b border-border">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const active = pathname === tab.href;
           return (
             <Link

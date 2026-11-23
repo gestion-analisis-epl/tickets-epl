@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,6 +13,9 @@ import { useAuthStore, type Role } from "@/stores/auth";
 import { signOutUser } from "@/lib/auth-actions";
 import { isAdminRole, ROLES_DASHBOARD } from "@/types/user";
 import { usePermiso } from "@/hooks/use-permiso";
+import { useMarca } from "@/hooks/use-marca";
+import { urlLogoMarca } from "@/domain/admin/marca-rules";
+import type { Marca } from "@/domain/admin/marca";
 
 interface NavItem {
   label: string;
@@ -49,11 +51,14 @@ function pickActiveHref(pathname: string, candidates: { href: string; exact?: bo
 }
 
 // Versiones claras del logo: el sidebar es oscuro en ambos temas. Colapsado solo cabe el emblema.
-function LogoEpl({ compacto }: { compacto?: boolean }) {
+// <img> y no next/image: el logo puede venir de Storage (subido por el admin) y no hay nada que optimizar.
+function LogoEpl({ marca, compacto }: { marca: Marca; compacto?: boolean }) {
   return compacto ? (
-    <Image src="/emblema-epl-claro.png" alt="Grupo EPL" width={256} height={256} priority className="h-8 w-8 object-contain" />
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={urlLogoMarca(marca, "emblemaClaro")} alt={marca.nombreEmpresa} className="h-8 w-8 object-contain" />
   ) : (
-    <Image src="/logo-grupo-epl-claro.png" alt="Grupo EPL" width={606} height={367} priority className="h-9 w-auto shrink-0 object-contain" />
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={urlLogoMarca(marca, "logoClaro")} alt={marca.nombreEmpresa} className="h-9 w-auto shrink-0 object-contain" />
   );
 }
 
@@ -71,7 +76,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const { role, nombre } = useAuthStore();
   const puedeUsuarios = usePermiso("gestionar_usuarios");
   const puedeMantenimiento = usePermiso("usar_mantenimiento");
-  const puedeConfigurar = puedeUsuarios || puedeMantenimiento;
+  const puedeAdministrar = usePermiso("administrar_sistema");
+  const puedeConfigurar = puedeUsuarios || puedeMantenimiento || puedeAdministrar;
+  const { marca } = useMarca();
 
   useEffect(() => {
     setMounted(true);
@@ -127,12 +134,12 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         <div className="flex h-14 shrink-0 items-center border-b border-sidebar-border">
           {effectiveCollapsed ? (
             <button onClick={toggle} title="Expandir" className="mx-auto rounded-md hover:opacity-80 transition-opacity">
-              <LogoEpl compacto />
+              <LogoEpl marca={marca} compacto />
             </button>
           ) : (
             <div className="flex w-full items-center gap-2 px-4">
-              <LogoEpl />
-              <span className="font-display text-[17px] font-semibold tracking-tight">Legal <span className="italic text-accent-light">EPL</span></span>
+              <LogoEpl marca={marca} />
+              <span className="font-display text-[17px] font-semibold tracking-tight">{marca.marcaLogin1}{marca.marcaLogin2 && <> <span className="italic text-accent-light">{marca.marcaLogin2}</span></>}</span>
               <button onClick={toggle} title="Colapsar"
                 className="ml-auto hidden md:flex h-6 w-6 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-hover transition-colors"
               >
