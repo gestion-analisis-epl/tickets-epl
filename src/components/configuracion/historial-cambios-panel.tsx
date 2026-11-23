@@ -10,16 +10,13 @@ import { revertirCambio } from "@/lib/admin-api";
 import { formatFechaHora } from "@/lib/format-fecha";
 import { usePermiso } from "@/hooks/use-permiso";
 import {
-  contenidoARestaurar, diferencias, yaFueRevertida, type EntradaAuditoria,
+  contenidoARestaurar, yaFueRevertida, type EntradaAuditoria,
 } from "@/domain/admin/auditoria-rules";
 import { MARCA_POR_DEFECTO } from "@/domain/admin/marca";
-import { cambioVisibleMarca } from "@/domain/admin/marca-presentacion";
+import { AREAS_POR_DEFECTO } from "@/domain/admin/areas";
+import { describirCambios, tituloRecurso, VERBO_ACCION } from "@/domain/admin/presentacion-auditoria";
 
 const MAXIMO = 100;
-
-const NOMBRE_RECURSO: Record<string, string> = {
-  "config/marca": "Marca y textos",
-};
 
 export function HistorialCambiosPanel() {
   const permitido = usePermiso("administrar_sistema");
@@ -43,8 +40,13 @@ export function HistorialCambiosPanel() {
     if (!aRevertir || !entradas) return [];
     const ultima = entradas.find((e) => e.recurso === aRevertir.recurso);
     const actual = ultima?.despues ?? aRevertir.despues;
-    const destino = contenidoARestaurar(aRevertir) ?? { ...MARCA_POR_DEFECTO };
-    return diferencias(actual, destino).map(cambioVisibleMarca);
+    // Deshacer una creacion archiva lo creado; en un primer guardado de configuracion vuelve a los valores del codigo.
+    const sinEstadoPrevio: Record<string, unknown> =
+      aRevertir.recurso === "config/areas" ? { items: AREAS_POR_DEFECTO }
+        : aRevertir.recurso === "config/marca" ? { ...MARCA_POR_DEFECTO }
+          : { ...actual, archivado: true };
+    const destino = contenidoARestaurar(aRevertir) ?? sinEstadoPrevio;
+    return describirCambios(aRevertir.recurso, actual, destino);
   }, [aRevertir, entradas]);
 
   if (!permitido) {
@@ -82,14 +84,14 @@ export function HistorialCambiosPanel() {
 
       <ul className="space-y-3">
         {entradas?.map((entrada) => {
-          const cambios = diferencias(entrada.antes, entrada.despues).map(cambioVisibleMarca);
+          const cambios = describirCambios(entrada.recurso, entrada.antes, entrada.despues);
           const revertida = yaFueRevertida(entrada, entradas);
           return (
             <li key={entrada.id} className="section-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">
-                    {entrada.accion === "revertir" ? "Deshizo un cambio" : "Edito"} · {NOMBRE_RECURSO[entrada.recurso] ?? entrada.recurso}
+                    {VERBO_ACCION[entrada.accion] ?? "Cambio"} · {tituloRecurso(entrada.recurso, entrada.despues)}
                   </p>
                   <p className="text-xs text-muted">{entrada.actorNombre} · {formatFechaHora(entrada.fecha)}</p>
                 </div>
@@ -104,8 +106,14 @@ export function HistorialCambiosPanel() {
               <ul className="mt-3 space-y-1.5 text-sm">
                 {cambios.map((c) => (
                   <li key={c.etiqueta} className="break-words">
-                    <span className="font-medium">{c.etiqueta}:</span>{" "}
-                    <span className="text-muted">{c.antes || "(vacio)"}</span> → <span className="font-semibold">{c.despues || "(vacio)"}</span>
+                    {c.antes === undefined || c.despues === undefined ? (
+                      <span className="font-medium">{c.etiqueta}</span>
+                    ) : (
+                      <>
+                        <span className="font-medium">{c.etiqueta}:</span>{" "}
+                        <span className="text-muted">{c.antes || "(vacio)"}</span> → <span className="font-semibold">{c.despues || "(vacio)"}</span>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>

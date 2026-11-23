@@ -3,12 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-export interface CambioVisible {
-  etiqueta: string;
-  antes: string;
-  despues: string;
-}
+import type { CambioVisible } from "@/domain/admin/presentacion-auditoria";
 
 interface ConfirmarCambioProps {
   abierto: boolean;
@@ -49,6 +44,7 @@ export function ConfirmarCambio({ abierto, guardando, error, titulo, textoConfir
           {cambios.map((c) => (
             <li key={c.etiqueta} className="rounded-md border border-border p-3">
               <p className="text-[13px] font-semibold">{c.etiqueta}</p>
+              {c.antes !== undefined && c.despues !== undefined && (
               <div className="mt-2 grid items-start gap-2 text-sm sm:grid-cols-[1fr_auto_1fr]">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-muted">Antes</p>
@@ -60,6 +56,7 @@ export function ConfirmarCambio({ abierto, guardando, error, titulo, textoConfir
                   <p className="break-words whitespace-pre-wrap font-semibold">{c.despues || <span className="font-normal text-muted">(vacio)</span>}</p>
                 </div>
               </div>
+              )}
             </li>
           ))}
         </ul>

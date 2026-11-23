@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { siguienteOrden, categoriasPendientesDeImportar } from "./categoria-rules";
-import type { CategoriaCatalogo, CategoriaInput } from "./categoria";
+import { puedeArchivarCategoria, siguienteOrden, tonoValido } from "./categoria-rules";
+import type { CategoriaCatalogo } from "./categoria";
 
 function categoria(nombre: string, orden: number): CategoriaCatalogo {
   return { id: nombre, nombre, tono: "gray", orden };
@@ -16,23 +16,31 @@ describe("siguienteOrden", () => {
   });
 });
 
-describe("categoriasPendientesDeImportar", () => {
-  const seed: CategoriaInput[] = [
-    { nombre: "Contratos", tono: "blue" },
-    { nombre: "Arrendamientos", tono: "purple" },
-  ];
+describe("tonoValido", () => {
+  it("acepta los tonos de las insignias y rechaza cualquier otra cosa", () => {
+    expect(tonoValido("blue")).toBe(true);
+    expect(tonoValido("fucsia")).toBe(false);
+    expect(tonoValido(3)).toBe(false);
+  });
+});
 
-  it("regresa todo el seed cuando nada existe todavia", () => {
-    expect(categoriasPendientesDeImportar(seed, new Set())).toEqual(seed);
+describe("puedeArchivarCategoria", () => {
+  it("se puede archivar si ningun servicio la usa", () => {
+    expect(puedeArchivarCategoria("Contratos", [{ categoria: "Otra" }])).toEqual({ ok: true });
   });
 
-  it("excluye por nombre las categorias que ya existen", () => {
-    const pendientes = categoriasPendientesDeImportar(seed, new Set(["Contratos"]));
-    expect(pendientes.map((c) => c.nombre)).toEqual(["Arrendamientos"]);
+  it("no se puede si la usa un servicio activo, y dice cuantos", () => {
+    const r = puedeArchivarCategoria("Contratos", [{ categoria: "Contratos" }, { categoria: "Contratos", archivado: false }]);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.motivo).toContain("2 servicios activos");
   });
 
-  it("regresa vacio cuando todo el seed ya existe", () => {
-    const pendientes = categoriasPendientesDeImportar(seed, new Set(seed.map((c) => c.nombre)));
-    expect(pendientes).toEqual([]);
+  it("los servicios archivados no cuentan", () => {
+    expect(puedeArchivarCategoria("Contratos", [{ categoria: "Contratos", archivado: true }])).toEqual({ ok: true });
+  });
+
+  it("usa singular con un solo servicio", () => {
+    const r = puedeArchivarCategoria("Contratos", [{ categoria: "Contratos" }]);
+    expect(!r.ok && r.motivo).toContain("1 servicio activo");
   });
 });

@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+import { requirePermiso } from "@/lib/api-auth";
+import { actorDe } from "@/lib/admin-config-server";
+import { editarServicio, respuestaDeError, versionDe } from "@/lib/admin-catalogo-server";
+
+export const runtime = "nodejs";
+
+// Edita un servicio. Body: { servicio: { ...todos los campos }, version }.
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const uid = await requirePermiso(request, "editar_catalogo");
+    const { id } = await params;
+    const body = await request.json().catch(() => null);
+    const { version } = await editarServicio(await actorDe(uid), id, body?.servicio, versionDe(body));
+    return NextResponse.json({ ok: true, version });
+  } catch (err) {
+    return respuestaDeError(err, "PUT /api/admin/servicios/[id]", "No se pudo guardar el servicio.");
+  }
+}

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Pencil, Trash2, Upload } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Plus, Pencil, Archive, ArchiveRestore } from "lucide-react";
 import { useCategoriasStore } from "@/stores/categorias";
 import {
-  crearCategoria, actualizarTonoCategoria, eliminarCategoria, importarCategoriasEstaticas,
+  crearCategoria, actualizarTonoCategoria, cambiarArchivadoCategoria,
   type CategoriaCatalogo,
 } from "@/lib/categorias";
 import { BADGE_TONES, type BadgeTone } from "@/types/badge";
@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { CatalogoServicio } from "@/types/catalogo";
 import { usePermiso } from "@/hooks/use-permiso";
+import { puedeArchivarCategoria } from "@/domain/catalogo/categoria-rules";
 
 type Panel = { mode: "crear" } | { mode: "editar"; categoria: CategoriaCatalogo } | null;
 
@@ -25,9 +26,12 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
-  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
-  const [importando, setImportando] = useState(false);
+  const [procesandoId, setProcesandoId] = useState<string | null>(null);
+  const [mostrarArchivadas, setMostrarArchivadas] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  const totalArchivadas = useMemo(() => categorias.filter((c) => c.archivado).length, [categorias]);
+  const visibles = useMemo(() => (mostrarArchivadas ? categorias : categorias.filter((c) => !c.archivado)), [categorias, mostrarArchivadas]);
 
   if (!isAdmin) return null;
 
@@ -53,43 +57,33 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
     setSaving(true);
     try {
       if (panel?.mode === "crear") {
-        if (categorias.some((c) => c.nombre === nombre.trim())) {
-          setFormError("Ya existe una categoria con ese nombre.");
-          return;
-        }
-        await crearCategoria({ nombre: nombre.trim(), tono });
+        await crearCategoria(nombre, tono);
+        setInfoMsg(`Categoria "${nombre.trim()}" creada.`);
       } else if (panel?.mode === "editar") {
-        await actualizarTonoCategoria(panel.categoria.id, tono);
+        await actualizarTonoCategoria(panel.categoria.id, tono, panel.categoria.version ?? 0);
+        setInfoMsg("Color guardado.");
       }
       setPanel(null);
-    } catch {
-      setFormError("No se pudo guardar. Intenta de nuevo.");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "No se pudo guardar. Intenta de nuevo.");
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleEliminar(id: string) {
-    setEliminandoId(id);
+  async function handleArchivado(c: CategoriaCatalogo, archivado: boolean) {
+    setProcesandoId(c.id);
+    setInfoMsg(null);
     try {
-      await eliminarCategoria(id);
+      await cambiarArchivadoCategoria(c.id, archivado, c.version ?? 0);
+      setInfoMsg(archivado
+        ? `Categoria "${c.nombre}" archivada. Ya no se ofrece en tickets nuevos y puedes restaurarla cuando quieras.`
+        : `Categoria "${c.nombre}" restaurada.`);
+    } catch (err) {
+      setInfoMsg(err instanceof Error ? err.message : "No se pudo completar el cambio. Intenta de nuevo.");
+    } finally {
       setConfirmandoId(null);
-    } catch {
-      setInfoMsg("No se pudo eliminar. Intenta de nuevo.");
-    } finally {
-      setEliminandoId(null);
-    }
-  }
-
-  async function handleImportar() {
-    setImportando(true);
-    try {
-      const { importadas, omitidas } = await importarCategoriasEstaticas();
-      setInfoMsg(`Importacion lista: ${importadas} agregadas, ${omitidas} ya existian.`);
-    } catch {
-      setInfoMsg("No se pudo importar las categorias por defecto.");
-    } finally {
-      setImportando(false);
+      setProcesandoId(null);
     }
   }
 
@@ -98,15 +92,12 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2 className="eyebrow">Categorias</h2>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleImportar}
-            disabled={importando}
-            className="flex items-center gap-1.5 h-8 rounded-lg border border-border bg-card px-3 text-sm hover:bg-surface transition-colors shrink-0 disabled:opacity-50"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            {importando ? "Importando..." : "Importar por defecto"}
-          </button>
+          {totalArchivadas > 0 && (
+            <label className="flex items-center gap-2 h-8 rounded-lg border border-border bg-card px-3 text-sm cursor-pointer hover:bg-surface shrink-0">
+              <input type="checkbox" checked={mostrarArchivadas} onChange={(e) => setMostrarArchivadas(e.target.checked)} />
+              Mostrar archivadas ({totalArchivadas})
+            </label>
+          )}
           <Button variant="primary" size="sm" onClick={abrirCrear}>
             <Plus className="h-4 w-4" />
             Agregar categoria
@@ -115,7 +106,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
       </div>
 
       {infoMsg && (
-        <div className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">{infoMsg}</div>
+        <div role="status" className="rounded-md border border-border bg-surface px-3 py-2 text-sm">{infoMsg}</div>
       )}
 
       {panel && (
@@ -124,13 +115,17 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
             <div>
               <label className="field-label">Nombre</label>
               <input
-                type="text" required
+                type="text" required maxLength={60}
                 disabled={panel.mode === "editar"}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                title={panel.mode === "editar" ? "El nombre no se puede editar — elimina y crea de nuevo si necesitas renombrar" : undefined}
                 className="w-full field disabled:opacity-50"
               />
+              <p className="text-xs text-muted mt-1.5">
+                {panel.mode === "editar"
+                  ? "El nombre no se puede cambiar, porque los tickets guardan este mismo nombre. Si hay un error, crea la categoria correcta y archiva esta."
+                  : "Una vez creada, el nombre no se puede cambiar."}
+              </p>
             </div>
             <div>
               <label className="field-label">Color</label>
@@ -147,7 +142,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
             </div>
           </div>
 
-          {formError && <p className="text-sm text-danger">{formError}</p>}
+          {formError && <p role="alert" className="text-sm font-semibold text-danger">{formError}</p>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" variant="success" size="sm" disabled={saving}>
@@ -161,19 +156,25 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
       )}
 
       <div className="flex flex-wrap gap-2">
-        {categorias.length === 0 && <p className="text-sm text-muted">Sin categorias todavia.</p>}
-        {categorias.map((c) => {
-          const enUso = servicios.filter((s) => s.categoria === c.nombre).length;
+        {visibles.length === 0 && <p className="text-sm text-muted">Sin categorias todavia.</p>}
+        {visibles.map((c) => {
+          const enUso = servicios.filter((s) => s.categoria === c.nombre && !s.archivado).length;
+          const permiso = puedeArchivarCategoria(c.nombre, servicios);
           return (
-            <div key={c.id} className="flex items-center gap-1.5 rounded-full border border-border pl-3 pr-1 py-1">
+            <div key={c.id} className={`flex items-center gap-1.5 rounded-full border border-border pl-3 pr-1 py-1 ${c.archivado ? "opacity-60" : ""}`}>
               <Badge tone={c.tono}>{c.nombre}</Badge>
-              <span className="text-xs text-muted">{enUso}</span>
-              {confirmandoId === c.id ? (
+              <span className="text-xs text-muted" title="Servicios activos que usan esta categoria">{enUso}</span>
+              {c.archivado ? (
+                <Button variant="outline" size="sm" onClick={() => handleArchivado(c, false)} disabled={procesandoId === c.id}>
+                  <ArchiveRestore className="h-3.5 w-3.5" /> {procesandoId === c.id ? "..." : "Restaurar"}
+                </Button>
+              ) : confirmandoId === c.id ? (
                 <>
-                  <Button variant="danger" size="sm" onClick={() => handleEliminar(c.id)} disabled={eliminandoId === c.id}>
-                    {eliminandoId === c.id ? "..." : "Si"}
+                  <span className="text-xs text-muted">Archivar?</span>
+                  <Button variant="warning" size="sm" onClick={() => handleArchivado(c, true)} disabled={procesandoId === c.id}>
+                    {procesandoId === c.id ? "..." : "Si"}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setConfirmandoId(null)} disabled={eliminandoId === c.id}>
+                  <Button variant="outline" size="sm" onClick={() => setConfirmandoId(null)} disabled={procesandoId === c.id}>
                     No
                   </Button>
                 </>
@@ -185,10 +186,10 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
                   <Button
                     variant="ghost" size="icon"
                     onClick={() => setConfirmandoId(c.id)}
-                    title="Eliminar"
-                    className="text-danger hover:bg-danger/10"
+                    disabled={!permiso.ok}
+                    title={permiso.ok ? "Archivar (se puede restaurar)" : permiso.motivo}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Archive className="h-3.5 w-3.5" />
                   </Button>
                 </>
               )}

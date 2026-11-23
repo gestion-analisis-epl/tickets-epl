@@ -1,6 +1,8 @@
 import { auth } from "./firebase";
-import type { Marca } from "@/domain/admin/marca";
-import type { CampoLogoMarca } from "@/domain/admin/marca";
+import type { Marca, CampoLogoMarca } from "@/domain/admin/marca";
+import type { AreaEmpresa } from "@/domain/admin/areas";
+import type { ServicioInput } from "@/domain/catalogo/catalogo-repository";
+import type { BadgeTone } from "@/types/badge";
 
 // Llamadas del cliente a las rutas /api/admin/*. Los errores llegan con el mensaje listo para mostrar.
 async function llamar(ruta: string, init: RequestInit & { json?: unknown }): Promise<Record<string, unknown>> {
@@ -33,4 +35,35 @@ export async function subirLogoMarca(campo: CampoLogoMarca, archivo: File): Prom
 
 export async function revertirCambio(entradaId: string): Promise<void> {
   await llamar(`/api/admin/auditoria/${encodeURIComponent(entradaId)}/revertir`, { method: "POST" });
+}
+
+export async function guardarAreas(items: AreaEmpresa[], version: number): Promise<number> {
+  const data = await llamar("/api/admin/areas", { method: "PUT", json: { items, version } });
+  return data.version as number;
+}
+
+// Servicios y categorias: nada se borra, se archiva. `version` es la que tenia el documento al abrirlo (0 si no tiene).
+export async function crearServicioAdmin(servicio: ServicioInput): Promise<string> {
+  const data = await llamar("/api/admin/servicios", { method: "POST", json: servicio });
+  return data.id as string;
+}
+
+export async function actualizarServicioAdmin(id: string, servicio: ServicioInput, version: number): Promise<void> {
+  await llamar(`/api/admin/servicios/${encodeURIComponent(id)}`, { method: "PUT", json: { servicio, version } });
+}
+
+export async function cambiarArchivadoServicio(id: string, archivado: boolean, version: number): Promise<void> {
+  await llamar(`/api/admin/servicios/${encodeURIComponent(id)}/archivo`, { method: "POST", json: { archivado, version } });
+}
+
+export async function crearCategoriaAdmin(nombre: string, tono: BadgeTone): Promise<void> {
+  await llamar("/api/admin/categorias", { method: "POST", json: { nombre, tono } });
+}
+
+export async function actualizarTonoCategoriaAdmin(id: string, tono: BadgeTone, version: number): Promise<void> {
+  await llamar(`/api/admin/categorias/${encodeURIComponent(id)}`, { method: "PUT", json: { tono, version } });
+}
+
+export async function cambiarArchivadoCategoria(id: string, archivado: boolean, version: number): Promise<void> {
+  await llamar(`/api/admin/categorias/${encodeURIComponent(id)}/archivo`, { method: "POST", json: { archivado, version } });
 }

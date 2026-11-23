@@ -70,8 +70,8 @@ Rutas nuevas, todas con `requirePermiso` y validación en el servidor:
 |---|---|---|
 | `POST /api/admin/servicios` | Crea un servicio con el siguiente id libre. | `editar_catalogo` |
 | `PUT /api/admin/servicios/[id]` | Edita campos del servicio. | `editar_catalogo` |
-| `POST /api/admin/servicios/[id]/archivar` y `/restaurar` | Cambia `archivado`. | `editar_catalogo` |
-| `POST /api/admin/categorias`, `PUT /api/admin/categorias/[id]` (solo color), `.../archivar`, `.../restaurar` | Igual para categorías. | `editar_catalogo` |
+| `POST /api/admin/servicios/[id]/archivo` con `{ archivado, version }` | Archiva o restaura (una sola ruta). | `editar_catalogo` |
+| `POST /api/admin/categorias`, `PUT /api/admin/categorias/[id]` (solo color), `POST .../categorias/[id]/archivo` | Igual para categorías. | `editar_catalogo` |
 | `PUT /api/admin/areas` | Guarda la lista completa de áreas con su `version`. | `administrar_sistema` |
 
 **Deshacer** (`revertirEntrada`) se extiende a estas colecciones. Si la entrada era una creación (`antes` es `null`), deshacerla

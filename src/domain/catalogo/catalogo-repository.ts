@@ -11,10 +11,7 @@ export interface ServicioInput {
   slaDespachoRef: number;
 }
 
+// Solo lectura: toda escritura del catalogo pasa por el servidor (rutas /api/admin) para quedar en la bitacora.
 export interface CatalogoRepository {
   subscribe(callback: (servicios: CatalogoServicio[]) => void): Unsubscribe;
-  create(id: string, input: ServicioInput): Promise<void>;
-  update(id: string, input: ServicioInput): Promise<void>;
-  delete(id: string): Promise<void>;
-  listIds(): Promise<string[]>;
 }

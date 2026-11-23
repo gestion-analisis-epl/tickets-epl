@@ -28,7 +28,7 @@ export default function CatalogoPage() {
       <div>
         <h1 className="page-rule text-3xl font-semibold">Catalogo de servicios</h1>
         <p className="text-sm mt-1 text-muted">
-          Los {servicios.length} servicios estandarizados del area Legal, con su puesto responsable y SLA.
+          Los {servicios.filter((s) => !s.archivado).length} servicios estandarizados del area Legal, con su puesto responsable y SLA.
         </p>
       </div>
       {loaded ? (

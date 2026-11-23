@@ -9,7 +9,8 @@ import { CategoriaBadge } from "@/components/ui/badge";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
 import { useAuthStore } from "@/stores/auth";
 import { ocultaSla } from "@/types/user";
-import { AREAS_EMPRESA } from "@/lib/data/listas";
+import { useAreas } from "@/hooks/use-areas";
+import { nombresParaSeleccion } from "@/domain/admin/areas-rules";
 import { findServicio } from "@/lib/catalogo";
 import {
   SERVICIOS_ARRENDAMIENTO_IDS, SERVICIOS_CON_FORMATO_OBLIGATORIO_IDS, SERVICIOS_CON_DATOS_CONTRATO_IDS, SERVICIOS_CON_DOCUMENTOS_INDIVIDUALES_IDS,
@@ -84,6 +85,7 @@ export function NuevoTicketForm() {
   const [alta, setAlta] = useState<AltaCapturada>(EMPTY_ALTA);
   const [altaDocsFiles, setAltaDocsFiles] = useState<Partial<Record<DocumentoAltaKey, UploadingFile[]>>>({});
   const { sitios } = useSitios();
+  const { areas } = useAreas();
   // Los archivos se suben a esta carpeta temporal antes de que exista un folio real.
   const [draftId] = useState(() => crypto.randomUUID());
 
@@ -462,7 +464,7 @@ export function NuevoTicketForm() {
                     className="w-full field"
                   >
                     <option value="">Selecciona la empresa y el área...</option>
-                    {AREAS_EMPRESA.map((a) => <option key={a} value={a}>{a}</option>)}
+                    {nombresParaSeleccion(areas).map((a) => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </Campo>
 

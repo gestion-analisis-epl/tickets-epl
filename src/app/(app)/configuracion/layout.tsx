@@ -8,6 +8,7 @@ import { usePermiso } from "@/hooks/use-permiso";
 const TABS = [
   { label: "Usuarios", href: "/configuracion", soloAdministrador: false },
   { label: "Personalizar", href: "/configuracion/personalizar", soloAdministrador: true },
+  { label: "Listas", href: "/configuracion/listas", soloAdministrador: true },
   { label: "Historial de cambios", href: "/configuracion/historial", soloAdministrador: true },
   { label: "Estilos", href: "/configuracion/estilos", soloAdministrador: false },
   { label: "Mantenimiento", href: "/configuracion/mantenimiento", soloAdministrador: false },

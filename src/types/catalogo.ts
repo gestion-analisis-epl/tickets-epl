@@ -15,4 +15,8 @@ export interface CatalogoServicio {
   categoria: Categoria;
   slaInterno: number;      // dias habiles
   slaDespachoRef: number;  // dias habiles
+  // Un servicio archivado no se ofrece en tickets nuevos pero se sigue resolviendo en los que ya lo usan.
+  archivado?: boolean;
+  // Control de ediciones simultaneas del panel de administracion (ausente = 0).
+  version?: number;
 }

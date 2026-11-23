@@ -30,7 +30,8 @@ import { SitioSelector, seleccionDeSitio } from "./sitio-selector";
 import { SELECCION_VACIA, type SeleccionSitio } from "@/domain/sitios/sitios-rules";
 import { puedeActualizarSitio } from "@/domain/tickets/sitio-rules";
 import { ABOGADOS } from "@/lib/data/abogados";
-import { AREAS_EMPRESA } from "@/lib/data/listas";
+import { useAreas } from "@/hooks/use-areas";
+import { nombresParaSeleccion } from "@/domain/admin/areas-rules";
 import * as storageApi from "@/lib/storage";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
 import { ESTATUS_VALUES, type Estatus, type Ticket } from "@/types/ticket";
@@ -139,6 +140,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
 
   const [editingSolicitud, setEditingSolicitud] = useState(false);
   const [areaEmpresaForm, setAreaEmpresaForm] = useState("");
+  const { areas } = useAreas();
   const [servicioIdForm, setServicioIdForm] = useState("");
   const [descripcionForm, setDescripcionForm] = useState("");
   const [nuevosArchivos, setNuevosArchivos] = useState<UploadingFile[]>([]);
@@ -520,7 +522,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
                       onChange={(e) => setAreaEmpresaForm(e.target.value)}
                       className="w-full field"
                     >
-                      {AREAS_EMPRESA.map((a) => <option key={a} value={a}>{a}</option>)}
+                      {nombresParaSeleccion(areas, ticket.areaEmpresa).map((a) => <option key={a} value={a}>{a}</option>)}
                     </select>
                   </Campo>
                   <ServicioSelector className="contents" value={servicioIdForm} onChange={setServicioIdForm} />

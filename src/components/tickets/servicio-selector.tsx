@@ -19,8 +19,15 @@ interface ServicioSelectorProps {
 }
 
 export function ServicioSelector({ value, onChange, error, soloIds, className }: ServicioSelectorProps) {
-  const servicios = useCatalogoStore((s) => s.servicios);
-  const categorias = useCategoriasStore((s) => s.categorias);
+  const todosServicios = useCatalogoStore((s) => s.servicios);
+  const todasCategorias = useCategoriasStore((s) => s.categorias);
+  // Lo archivado ya no se ofrece, salvo el servicio (y su categoria) que el ticket tiene elegido ahora.
+  const servicios = useMemo(() => todosServicios.filter((s) => !s.archivado || s.id === value), [todosServicios, value]);
+  const categoriaActual = todosServicios.find((s) => s.id === value)?.categoria;
+  const categorias = useMemo(
+    () => todasCategorias.filter((c) => !c.archivado || c.nombre === categoriaActual),
+    [todasCategorias, categoriaActual],
+  );
   const [categoria, setCategoria] = useState<Categoria | "">(() => findServicio(value)?.categoria ?? "");
 
   // Sincroniza la categoria si `value` cambia desde afuera.

@@ -1,4 +1,4 @@
-export type AccionAuditoria = "editar" | "revertir";
+export type AccionAuditoria = "crear" | "editar" | "archivar" | "restaurar" | "revertir";
 
 export interface ActorAuditoria {
   uid: string;

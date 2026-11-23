@@ -5,6 +5,8 @@ export interface CategoriaCatalogo {
   nombre: string;
   tono: BadgeTone;
   orden: number;
+  archivado?: boolean;
+  version?: number;
 }
 
 export interface CategoriaInput {

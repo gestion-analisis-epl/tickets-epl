@@ -21,16 +21,17 @@ import {
 } from "@tanstack/react-table";
 import {
   ArrowUp, ArrowDown, ArrowUpDown, ListFilter, Search,
-  ChevronLeft, ChevronRight, Columns3, FileSpreadsheet, Plus, Pencil, Trash2, Upload,
+  ChevronLeft, ChevronRight, Columns3, FileSpreadsheet, Plus, Pencil, Archive, ArchiveRestore,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { multiSelectColumn, facetOptions, FILTRO_VACIO } from "@/lib/table-filter";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePermiso } from "@/hooks/use-permiso";
 import {
-  crearServicio, actualizarServicio, eliminarServicio, importarCatalogoEstatico,
+  crearServicio, actualizarServicio, cambiarArchivadoServicio,
   type ServicioInput,
 } from "@/lib/catalogo";
+import { puedeArchivarServicio } from "@/domain/catalogo/servicio-rules";
 import { useCategoriasStore } from "@/stores/categorias";
 import type { CatalogoServicio } from "@/types/catalogo";
 import { CategoriaBadge } from "@/components/ui/badge";
@@ -272,9 +273,13 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
   const [formError, setFormError]               = useState<string | null>(null);
   const [saving, setSaving]                     = useState(false);
   const [infoMsg, setInfoMsg]                   = useState<string | null>(null);
-  const [confirmandoEliminarId, setConfirmandoEliminarId] = useState<string | null>(null);
-  const [eliminandoId, setEliminandoId]         = useState<string | null>(null);
-  const [importando, setImportando]             = useState(false);
+  const [confirmandoArchivarId, setConfirmandoArchivarId] = useState<string | null>(null);
+  const [archivandoId, setArchivandoId]         = useState<string | null>(null);
+  const [mostrarArchivados, setMostrarArchivados] = useState(false);
+
+  // Los archivados no estan borrados: se ven solo si se pide, y se pueden restaurar.
+  const totalArchivados = useMemo(() => data.filter((s) => s.archivado).length, [data]);
+  const visibles = useMemo(() => (mostrarArchivados ? data : data.filter((s) => !s.archivado)), [data, mostrarArchivados]);
 
   function abrirCrear() {
     setForm(FORM_VACIO);
@@ -302,38 +307,31 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
         const id = await crearServicio(form);
         setInfoMsg(`Servicio ${id} creado.`);
       } else if (panel?.mode === "editar") {
-        await actualizarServicio(panel.servicio.id, form);
+        await actualizarServicio(panel.servicio.id, form, panel.servicio.version ?? 0);
         setInfoMsg("Cambios guardados.");
       }
       setPanel(null);
-    } catch {
-      setFormError("No se pudo guardar. Intenta de nuevo.");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "No se pudo guardar. Intenta de nuevo.");
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleEliminar(id: string) {
-    setEliminandoId(id);
+  async function handleArchivado(s: CatalogoServicio, archivado: boolean) {
+    setArchivandoId(s.id);
+    setInfoMsg(null);
     try {
-      await eliminarServicio(id);
-      setConfirmandoEliminarId(null);
-    } catch {
-      setInfoMsg("No se pudo eliminar. Intenta de nuevo.");
+      await cambiarArchivadoServicio(s.id, archivado, s.version ?? 0);
+      setConfirmandoArchivarId(null);
+      setInfoMsg(archivado
+        ? `Servicio ${s.id} archivado. Ya no se ofrece en tickets nuevos y puedes restaurarlo cuando quieras.`
+        : `Servicio ${s.id} restaurado.`);
+    } catch (err) {
+      setConfirmandoArchivarId(null);
+      setInfoMsg(err instanceof Error ? err.message : "No se pudo completar el cambio. Intenta de nuevo.");
     } finally {
-      setEliminandoId(null);
-    }
-  }
-
-  async function handleImportar() {
-    setImportando(true);
-    try {
-      const { importados, omitidos } = await importarCatalogoEstatico();
-      setInfoMsg(`Importacion lista: ${importados} agregados, ${omitidos} ya existian.`);
-    } catch {
-      setInfoMsg("No se pudo importar el catalogo estatico.");
-    } finally {
-      setImportando(false);
+      setArchivandoId(null);
     }
   }
 
@@ -354,7 +352,14 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
       ...multiSelect(),
       header: "Servicio estandarizado",
       size: 280, minSize: 180,
-      cell: (info) => <span className="truncate block">{info.getValue()}</span>,
+      cell: (info) => (
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="truncate">{info.getValue()}</span>
+          {info.row.original.archivado && (
+            <span className="shrink-0 rounded-full border border-border px-2 py-px text-xs font-medium text-muted">Archivado</span>
+          )}
+        </span>
+      ),
     }),
     columnHelper.accessor("solicitanteTipico", {
       ...multiSelect(),
@@ -384,42 +389,54 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
       columnHelper.display({
         id: "acciones",
         header: "Acciones",
-        size: 110, minSize: 100,
+        size: 130, minSize: 120,
         enableColumnFilter: false,
         enableSorting: false,
         cell: (info) => {
           const s = info.row.original;
-          return confirmandoEliminarId === s.id ? (
-            <div className="flex items-center gap-1.5">
-              <Button variant="danger" size="sm" onClick={() => handleEliminar(s.id)} disabled={eliminandoId === s.id}>
-                {eliminandoId === s.id ? "..." : "Si"}
+          if (s.archivado) {
+            return (
+              <Button variant="outline" size="sm" onClick={() => handleArchivado(s, false)} disabled={archivandoId === s.id} title="Restaurar">
+                <ArchiveRestore className="h-3.5 w-3.5" /> {archivandoId === s.id ? "..." : "Restaurar"}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setConfirmandoEliminarId(null)} disabled={eliminandoId === s.id}>
-                No
-              </Button>
-            </div>
-          ) : (
+            );
+          }
+          if (confirmandoArchivarId === s.id) {
+            return (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted">Archivar?</span>
+                <Button variant="warning" size="sm" onClick={() => handleArchivado(s, true)} disabled={archivandoId === s.id}>
+                  {archivandoId === s.id ? "..." : "Si"}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setConfirmandoArchivarId(null)} disabled={archivandoId === s.id}>
+                  No
+                </Button>
+              </div>
+            );
+          }
+          const permiso = puedeArchivarServicio(s.id);
+          return (
             <div className="flex items-center gap-1.5">
               <Button variant="ghost" size="sm" onClick={() => abrirEditar(s)} title="Editar">
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost" size="sm"
-                onClick={() => setConfirmandoEliminarId(s.id)}
-                title="Eliminar"
-                className="text-danger hover:bg-danger/10"
+                onClick={() => setConfirmandoArchivarId(s.id)}
+                disabled={!permiso.ok}
+                title={permiso.ok ? "Archivar (se puede restaurar)" : permiso.motivo}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Archive className="h-3.5 w-3.5" />
               </Button>
             </div>
           );
         },
       }),
     ] : []),
-  ], [isAdmin, confirmandoEliminarId, eliminandoId]);
+  ], [isAdmin, confirmandoArchivarId, archivandoId]);
 
   const table = useReactTable({
-    data,
+    data: visibles,
     columns,
     columnResizeMode: "onChange",
     globalFilterFn: "includesString",
@@ -503,15 +520,12 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
           </button>
           {isAdmin && (
             <>
-              <button
-                type="button"
-                onClick={handleImportar}
-                disabled={importando}
-                className="flex items-center gap-1.5 h-8 rounded-lg border border-border bg-card px-3 text-sm hover:bg-surface transition-colors shrink-0 disabled:opacity-50"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {importando ? "Importando..." : "Importar catalogo estatico"}
-              </button>
+              {totalArchivados > 0 && (
+                <label className="flex items-center gap-2 h-8 rounded-lg border border-border bg-card px-3 text-sm cursor-pointer hover:bg-surface shrink-0">
+                  <input type="checkbox" checked={mostrarArchivados} onChange={(e) => setMostrarArchivados(e.target.checked)} />
+                  Mostrar archivados ({totalArchivados})
+                </label>
+              )}
               <Button variant="primary" size="sm" onClick={abrirCrear}>
                 <Plus className="h-4 w-4" />
                 Agregar servicio
@@ -568,13 +582,13 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
                 className="w-full field"
               >
                 <option value="">Selecciona una categoria...</option>
-                {categorias.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
+                {categorias.filter((c) => !c.archivado || c.nombre === form.categoria).map((c) => <option key={c.id} value={c.nombre}>{c.archivado ? `${c.nombre} (archivada)` : c.nombre}</option>)}
               </select>
             </div>
             <div>
               <label className="field-label">SLA interno (dias habiles)</label>
               <input
-                type="number" required min={0} step={0.5}
+                type="number" required min={1} max={365} step={1}
                 value={form.slaInterno}
                 onChange={(e) => setForm((f) => ({ ...f, slaInterno: Number(e.target.value) }))}
                 className="w-full field"
@@ -583,7 +597,7 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
             <div>
               <label className="field-label">SLA despacho ref. (dias habiles)</label>
               <input
-                type="number" required min={0} step={0.5}
+                type="number" required min={1} max={365} step={1}
                 value={form.slaDespachoRef}
                 onChange={(e) => setForm((f) => ({ ...f, slaDespachoRef: Number(e.target.value) }))}
                 className="w-full field"
@@ -665,7 +679,8 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
                     key={row.id}
                     className={cn(
                       "border-b border-border last:border-0 hover:bg-surface/60 transition-colors",
-                      rowIndex % 2 === 1 && "bg-surface/30"
+                      rowIndex % 2 === 1 && "bg-surface/30",
+                      row.original.archivado && "opacity-60"
                     )}
                   >
                     {row.getVisibleCells().map((cell) => (
@@ -684,7 +699,7 @@ export function CatalogoTable({ data }: { data: CatalogoServicio[] }) {
             <div className="flex items-center gap-3">
               <p className="text-xs text-muted">
                 {pageStart}–{pageEnd} de {filteredCount} servicio{filteredCount !== 1 ? "s" : ""}
-                {filteredCount < data.length && <span className="text-muted"> (de {data.length})</span>}
+                {filteredCount < visibles.length && <span className="text-muted"> (de {visibles.length})</span>}
               </p>
               {hasFilters && (
                 <button onClick={() => { setColumnFilters([]); setGlobalFilter(""); }} className="text-xs text-primary hover:underline">
