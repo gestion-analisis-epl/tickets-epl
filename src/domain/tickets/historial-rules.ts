@@ -6,6 +6,7 @@ import { esTipoDeProceso, type ActorHistorial, type CambioCampo, type EntradaHis
 import { nombreDeUrl } from "@/domain/contratos/contrato-rules";
 import { findAbogado } from "@/lib/data/abogados";
 import { formatMonedaMXN } from "@/lib/text-format";
+import { cambiosCamposAdicionales } from "./campos-adicionales-rules";
 
 export interface CampoVigilado {
   campo: keyof Ticket;
@@ -199,7 +200,10 @@ export function entradasSolicitud(
   nombreServicio: (id: string) => string | null
 ): EntradaHistorial[] {
   return sinNulos([
-    construirEntrada("solicitud", actor, ahora, calcularCambios(antes, patch, camposSolicitud(nombreServicio))),
+    construirEntrada("solicitud", actor, ahora, [
+      ...calcularCambios(antes, patch, camposSolicitud(nombreServicio)),
+      ...("camposAdicionales" in patch ? cambiosCamposAdicionales(antes.camposAdicionales, patch.camposAdicionales) : []),
+    ]),
     construirEntrada("documentos", actor, ahora, calcularCambios(antes, patch, CAMPOS_DOCUMENTOS)),
   ]);
 }

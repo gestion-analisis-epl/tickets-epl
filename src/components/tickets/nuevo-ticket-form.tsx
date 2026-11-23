@@ -10,6 +10,11 @@ import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone"
 import { useAuthStore } from "@/stores/auth";
 import { ocultaSla } from "@/types/user";
 import { useAreas } from "@/hooks/use-areas";
+import { useCamposAdicionales } from "@/hooks/use-campos-adicionales";
+import { CampoAdicionalInput } from "@/components/forms/campo-adicional";
+import {
+  armarCamposAdicionales, camposAplicables, claveErrorCampo, textoDeRespuesta, validarRespuestas, type ValoresCapturados,
+} from "@/domain/tickets/campos-adicionales-rules";
 import { nombresParaSeleccion } from "@/domain/admin/areas-rules";
 import { findServicio } from "@/lib/catalogo";
 import {
@@ -86,6 +91,8 @@ export function NuevoTicketForm() {
   const [altaDocsFiles, setAltaDocsFiles] = useState<Partial<Record<DocumentoAltaKey, UploadingFile[]>>>({});
   const { sitios } = useSitios();
   const { areas } = useAreas();
+  const { campos: definicionesCampos } = useCamposAdicionales();
+  const [respuestas, setRespuestas] = useState<ValoresCapturados>({});
   // Los archivos se suben a esta carpeta temporal antes de que exista un folio real.
   const [draftId] = useState(() => crypto.randomUUID());
 
@@ -94,6 +101,11 @@ export function NuevoTicketForm() {
 
   const hoy = useMemo(() => new Date().toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" }), []);
   const servicioSeleccionado = form.servicioId ? findServicio(form.servicioId) : undefined;
+  // Campos adicionales que el admin definio para este servicio (Configuracion > Campos del formulario).
+  const camposExtra = useMemo(
+    () => camposAplicables(definicionesCampos, servicioSeleccionado ? { id: servicioSeleccionado.id, categoria: servicioSeleccionado.categoria } : null),
+    [definicionesCampos, servicioSeleccionado],
+  );
   const filesUploading = files.some((f) => f.status === "uploading");
   const formatoUploading = formatoFiles.some((f) => f.status === "uploading" || f.status === "validando");
   const esAlta = usaFormularioAlta(form.servicioId);
@@ -280,11 +292,11 @@ export function NuevoTicketForm() {
     };
   }
 
-  const erroresReales = validarSolicitud(construirSolicitud());
+  const erroresReales = { ...validarSolicitud(construirSolicitud()), ...validarRespuestas(camposExtra, respuestas) };
   const errors = intentado ? erroresReales : {};
 
   const secciones = [
-    { id: "seccion-solicitud", titulo: "¿Qué necesitas?", claves: CLAVES_SOLICITUD },
+    { id: "seccion-solicitud", titulo: "¿Qué necesitas?", claves: [...CLAVES_SOLICITUD, ...camposExtra.map((c) => claveErrorCampo(c.id))] },
     ...(requiereDatosContrato && esAlta ? [{ id: "seccion-alta", titulo: "Tipo de alta", claves: CLAVES_ALTA }] : []),
     ...(requiereDatosContrato ? [{ id: "seccion-contrato", titulo: "Datos del contrato", claves: CLAVES_CONTRATO }] : []),
     { id: "seccion-documentos", titulo: "Documentos" },
@@ -345,6 +357,7 @@ export function NuevoTicketForm() {
         : undefined;
 
       const documentacion = files.filter((f) => f.status === "done" && f.url).map((f) => f.url!);
+      const camposAdicionales = armarCamposAdicionales(camposExtra, respuestas);
 
       const archivos = registrosDeCreacion(
         [
@@ -371,6 +384,7 @@ export function NuevoTicketForm() {
           servicioId: form.servicioId,
           descripcion: form.descripcion,
           documentacion,
+          ...(camposAdicionales.length ? { camposAdicionales } : {}),
           formatoArrendamientoUrl: requiereFormato ? formatoFiles[0]?.url : undefined,
           documentosArrendamiento,
           contratoArrendamiento,
@@ -398,6 +412,7 @@ export function NuevoTicketForm() {
     setFormatoFiles([]);
     setDocumentosFiles(DOCUMENTOS_FILES_VACIO);
     setAlta(EMPTY_ALTA);
+    setRespuestas({});
     setAltaDocsFiles({});
     setIntentado(false);
     setConfirmando(false);
@@ -503,6 +518,16 @@ export function NuevoTicketForm() {
                   className="field w-full resize-y"
                 />
               </Campo>
+
+              {camposExtra.map((c) => (
+                <CampoAdicionalInput
+                  key={c.id}
+                  campo={c}
+                  valor={respuestas[c.id]}
+                  onChange={(v) => setRespuestas((prev) => ({ ...prev, [c.id]: v }))}
+                  error={errors[claveErrorCampo(c.id)]}
+                />
+              ))}
             </div>
           </SeccionFormulario>
 
@@ -599,6 +624,7 @@ export function NuevoTicketForm() {
           ["Servicio", servicioSeleccionado?.servicio ?? ""],
           ["Empresa y área", form.areaEmpresa],
           ["Sitio", sitio.clave ? `${sitio.clave} · ${sitio.alias}` : ""],
+          ...armarCamposAdicionales(camposExtra, respuestas).map((r): [string, string] => [r.etiqueta, textoDeRespuesta(r)]),
           ["Archivos subidos", String(archivosSubidos)],
         ]}
         onVolver={() => setConfirmando(false)}

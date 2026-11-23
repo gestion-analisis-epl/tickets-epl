@@ -297,3 +297,20 @@ describe("visibilidad del historial para solicitante y abogados", () => {
     expect(puedeVerHistorialFiltrado({ uid: "g1", role: "gerente_juridico", abogadoId: null }, t)).toBe(false);
   });
 });
+
+describe("entradasSolicitud — campos adicionales", () => {
+  const r = (valor: string) => ({ id: "campo-001", etiqueta: "Numero de proveedor", tipo: "texto" as const, valor });
+
+  it("suma el cambio de una respuesta a la misma entrada de la solicitud", () => {
+    const antes = buildTicket({ camposAdicionales: [r("1")] });
+    const entradas = entradasSolicitud(antes, { camposAdicionales: [r("2")] }, actor, AHORA, (id) => id);
+    expect(entradas.map((e) => e.tipo)).toEqual(["solicitud"]);
+    expect(entradas[0].cambios).toEqual([{ campo: "campoAdicional:campo-001", etiqueta: "Numero de proveedor", antes: "1", despues: "2" }]);
+  });
+
+  it("no genera entrada si el patch no trae las respuestas o no cambiaron", () => {
+    const antes = buildTicket({ camposAdicionales: [r("1")] });
+    expect(entradasSolicitud(antes, {}, actor, AHORA, (id) => id)).toEqual([]);
+    expect(entradasSolicitud(antes, { camposAdicionales: [r("1")] }, actor, AHORA, (id) => id)).toEqual([]);
+  });
+});

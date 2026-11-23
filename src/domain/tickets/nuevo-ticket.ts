@@ -1,5 +1,6 @@
 import type { AltaArrendadorInput, ContratoArrendamientoInput, DocumentosArrendamientoInput, SitioArrendamiento, Ticket } from "@/types/ticket";
 import type { CatalogoServicio } from "@/types/catalogo";
+import type { RespuestaCampoAdicional } from "@/types/campos-adicionales";
 
 export interface NuevoTicketInput {
   solicitanteId: string;
@@ -8,6 +9,7 @@ export interface NuevoTicketInput {
   servicioId: string;
   descripcion: string;
   documentacion: string[];
+  camposAdicionales?: RespuestaCampoAdicional[];
   formatoArrendamientoUrl?: string;
   documentosArrendamiento?: DocumentosArrendamientoInput;
   contratoArrendamiento?: ContratoArrendamientoInput;
@@ -34,6 +36,7 @@ export function buildNuevoTicket(
     descripcion: input.descripcion,
     documentacion: input.documentacion,
     // Firestore rechaza `undefined` explicito.
+    ...(input.camposAdicionales?.length ? { camposAdicionales: input.camposAdicionales } : {}),
     ...(input.formatoArrendamientoUrl ? { formatoArrendamientoUrl: input.formatoArrendamientoUrl } : {}),
     ...(input.documentosArrendamiento ? { documentosArrendamiento: input.documentosArrendamiento } : {}),
     ...(input.contratoArrendamiento ? { contratoArrendamiento: input.contratoArrendamiento } : {}),

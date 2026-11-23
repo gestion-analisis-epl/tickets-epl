@@ -42,3 +42,16 @@ describe("buildNuevoTicket — alta de arrendador", () => {
     expect("altaArrendador" in build(INPUT)).toBe(false);
   });
 });
+
+describe("buildNuevoTicket — campos adicionales", () => {
+  const respuestas = [{ id: "campo-001", etiqueta: "Numero de proveedor", tipo: "texto" as const, valor: "123" }];
+
+  it("guarda las respuestas con la copia de la pregunta", () => {
+    expect(build({ ...INPUT, camposAdicionales: respuestas }).camposAdicionales).toEqual(respuestas);
+  });
+
+  it("sin respuestas no incluye la clave (Firestore rechaza undefined explicito)", () => {
+    expect("camposAdicionales" in build(INPUT)).toBe(false);
+    expect("camposAdicionales" in build({ ...INPUT, camposAdicionales: [] })).toBe(false);
+  });
+});

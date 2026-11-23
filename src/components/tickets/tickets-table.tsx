@@ -23,6 +23,7 @@ import {
 import { Search, ChevronLeft, ChevronRight, FileSpreadsheet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { resumenCamposAdicionales } from "@/domain/tickets/campos-adicionales-rules";
 import type { Ticket } from "@/types/ticket";
 import { findServicio } from "@/lib/catalogo";
 import { partesSitio } from "@/lib/ticket-derived";
@@ -55,6 +56,7 @@ function getExportValue(columnId: string, t: Ticket): string | number {
     case "fechaSolicitud":            return t.fechaSolicitud;
     case "solicitanteNombre":         return t.solicitanteNombre;
     case "areaEmpresa":               return t.areaEmpresa;
+    case "camposAdicionales":         return resumenCamposAdicionales(t.camposAdicionales);
     case "servicio":                  return findServicio(t.servicioId)?.servicio ?? t.servicioId;
     case "sitioClave":                return partesSitio(t).clave;
     case "sitioAlias":                return partesSitio(t).alias;
@@ -84,7 +86,7 @@ export function TicketsTable({ tickets }: { tickets: Ticket[] }) {
   const [pagination, setPagination]       = useState<PaginationState>({ pageIndex: 0, pageSize: pageSizeGuardado });
   // La pagina se reinicia al volver (los filtros pueden haber cambiado el total); el tamano se conserva.
   useEffect(() => { setPageSizeGuardado(pagination.pageSize); }, [pagination.pageSize, setPageSizeGuardado]);
-  const [columnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>("tickets-table:visibility", {});
+  const [columnVisibility, setColumnVisibility] = useLocalStorage<VisibilityState>("tickets-table:visibility", { camposAdicionales: false });
 
   const role = useAuthStore((s) => s.role);
   const sinSla = ocultaSla(role);
@@ -116,6 +118,15 @@ export function TicketsTable({ tickets }: { tickets: Ticket[] }) {
       size: 160, minSize: 120,
       ...multiSelect(),
       enableGlobalFilter: false,
+    }),
+    columnHelper.accessor((row) => resumenCamposAdicionales(row.camposAdicionales), {
+      id: "camposAdicionales",
+      header: "Campos adicionales",
+      size: 260, minSize: 140,
+      enableSorting: false,
+      enableColumnFilter: false,
+      enableGlobalFilter: false,
+      cell: (info) => <span className="truncate block" title={info.getValue()}>{info.getValue() || "—"}</span>,
     }),
     columnHelper.accessor((row) => findServicio(row.servicioId)?.servicio ?? row.servicioId, {
       id: "servicio",

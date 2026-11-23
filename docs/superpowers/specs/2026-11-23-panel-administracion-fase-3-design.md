@@ -160,8 +160,8 @@ El resumen de `ConfirmarEnvio` lista las respuestas.
 
 ### Tabla de tickets
 
-La exportación a Excel agrega una columna "Campos adicionales" con el texto `Pregunta: respuesta; Pregunta: respuesta`. No hay
-una columna por campo ni filtros por ahora.
+Una columna nueva "Campos adicionales" con el texto `Pregunta: respuesta; Pregunta: respuesta`, oculta por defecto (se enciende en
+"Columnas") y incluida en la exportación a Excel cuando está visible. No hay una columna por campo ni filtros por ahora.
 
 ## Cambios de código
 
@@ -175,7 +175,7 @@ una columna por campo ni filtros por ahora.
 - `lib/admin-api.ts`: `guardarCamposAdicionales`.
 - `nuevo-ticket-form.tsx` y `ticket-detail.tsx`: usan el componente y `camposAplicables`. Son archivos grandes; el cambio se limita
   al bloque de solicitud, sin refactorizar el resto.
-- `ticket-ejemplo.ts`: un ejemplo con campos adicionales para la vista de ejemplo del ticket.
+- `ticket-ejemplo.ts` **no** cambia: es la guía de los servicios de arrendamiento, que no usa campos adicionales.
 
 ## Pruebas
 

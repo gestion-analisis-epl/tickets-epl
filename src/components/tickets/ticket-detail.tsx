@@ -31,6 +31,11 @@ import { SELECCION_VACIA, type SeleccionSitio } from "@/domain/sitios/sitios-rul
 import { puedeActualizarSitio } from "@/domain/tickets/sitio-rules";
 import { ABOGADOS } from "@/lib/data/abogados";
 import { useAreas } from "@/hooks/use-areas";
+import { useCamposAdicionales } from "@/hooks/use-campos-adicionales";
+import { CampoAdicionalInput } from "@/components/forms/campo-adicional";
+import {
+  armarCamposAdicionales, camposAplicables, claveErrorCampo, textoDeRespuesta, validarRespuestas, valoresDeRespuestas, type ValoresCapturados,
+} from "@/domain/tickets/campos-adicionales-rules";
 import { nombresParaSeleccion } from "@/domain/admin/areas-rules";
 import * as storageApi from "@/lib/storage";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
@@ -141,6 +146,9 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
   const [editingSolicitud, setEditingSolicitud] = useState(false);
   const [areaEmpresaForm, setAreaEmpresaForm] = useState("");
   const { areas } = useAreas();
+  const { campos: definicionesCampos } = useCamposAdicionales();
+  const [respuestasForm, setRespuestasForm] = useState<ValoresCapturados>({});
+  const [camposErrors, setCamposErrors] = useState<Record<string, string>>({});
   const [servicioIdForm, setServicioIdForm] = useState("");
   const [descripcionForm, setDescripcionForm] = useState("");
   const [nuevosArchivos, setNuevosArchivos] = useState<UploadingFile[]>([]);
@@ -170,6 +178,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     setAreaEmpresaForm(ticket.areaEmpresa);
     setServicioIdForm(ticket.servicioId);
     setDescripcionForm(ticket.descripcion);
+    setRespuestasForm(valoresDeRespuestas(ticket.camposAdicionales));
   }, [ticket]);
 
   if (loading) {
@@ -399,10 +408,26 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     setAreaEmpresaForm(ticket!.areaEmpresa);
     setServicioIdForm(ticket!.servicioId);
     setDescripcionForm(ticket!.descripcion);
+    setRespuestasForm(valoresDeRespuestas(ticket!.camposAdicionales));
+    setCamposErrors({});
   }
+
+  // Los del servicio elegido ahora, mas los que el ticket ya tenia contestados (nada desaparece en silencio).
+  const servicioElegido = servicioIdForm ? findServicio(servicioIdForm) : undefined;
+  const camposEdicion = camposAplicables(
+    definicionesCampos,
+    servicioElegido ? { id: servicioElegido.id, categoria: servicioElegido.categoria } : null,
+    ticket?.camposAdicionales,
+  );
 
   async function handleGuardarSolicitud() {
     if (!actor) return;
+    const erroresCampos = validarRespuestas(camposEdicion, respuestasForm);
+    setCamposErrors(erroresCampos);
+    if (Object.keys(erroresCampos).length > 0) {
+      setSolicitudError("Revisa los campos marcados antes de guardar.");
+      return;
+    }
     setSavingSolicitud(true);
     setSolicitudError(null);
     try {
@@ -414,6 +439,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
         servicioId: servicioIdForm,
         descripcion: descripcionForm,
         documentacion: [...docsExistentesForm, ...nuevosUrls],
+        camposAdicionales: armarCamposAdicionales(camposEdicion, respuestasForm),
       });
 
       await Promise.all(docsEliminados.map((url) => deleteTicketDocumentByUrl(url).catch(() => {})));
@@ -537,6 +563,20 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
                     className="field w-full resize-y"
                   />
                 </div>
+
+                {camposEdicion.length > 0 && (
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-3">
+                    {camposEdicion.map((c) => (
+                      <CampoAdicionalInput
+                        key={c.id}
+                        campo={c}
+                        valor={respuestasForm[c.id]}
+                        onChange={(v) => setRespuestasForm((prev) => ({ ...prev, [c.id]: v }))}
+                        error={camposErrors[claveErrorCampo(c.id)]}
+                      />
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
               <p className="text-xs text-muted">Como abogado asignado solo puedes editar la documentacion adjunta.</p>
@@ -612,6 +652,17 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
               <p className="text-muted text-sm mb-1">Descripción</p>
               <p className="text-sm whitespace-pre-wrap">{ticket.descripcion}</p>
             </div>
+
+            {(ticket.camposAdicionales?.length ?? 0) > 0 && (
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                {ticket.camposAdicionales!.map((r) => (
+                  <div key={r.id}>
+                    <dt className="text-muted">{r.etiqueta}</dt>
+                    <dd className="font-medium whitespace-pre-wrap break-words">{textoDeRespuesta(r)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
 
             {ticket.estatus === "Cierre" && todaLaDocumentacion.length > 0 && (
               <div>
