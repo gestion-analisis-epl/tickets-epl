@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combinarTickets, ticketsDeEquipo, uidsConsultaTickets } from "./visibilidad-rules";
+import { combinarTickets, serviciosConsultaTickets, ticketsDeEquipo, ticketsDeGerenteSitios, uidsConsultaTickets } from "./visibilidad-rules";
 import { buildTicket } from "@/test/ticket-fixture";
 
 describe("uidsConsultaTickets", () => {
@@ -39,6 +39,28 @@ describe("uidsConsultaTickets", () => {
       expect(uidsConsultaTickets({ uid: "x", role, supervisaUids: ["a"] })).toBeNull();
     }
   );
+});
+
+describe("serviciosConsultaTickets", () => {
+  it("el gerente de sitios ve Cambio de Arrendador y Contratos de cualquier solicitante", () => {
+    expect(serviciosConsultaTickets("gerente_sitios")).toEqual(["JUR-C072", "JUR-C073"]);
+  });
+
+  it.each(["solicitante", "gerente_area", "abogado", "admin", "jefe_zona", "sitios"] as const)("%s no consulta servicios extra", (role) => {
+    expect(serviciosConsultaTickets(role)).toEqual([]);
+  });
+});
+
+describe("ticketsDeGerenteSitios", () => {
+  it("deja los propios, los del equipo y todos los de C072/C073; oculta lo demas", () => {
+    const tickets = [
+      buildTicket({ id: "1", solicitanteId: "g1", servicioId: "JUR-C001" }),
+      buildTicket({ id: "2", solicitanteId: "otro", servicioId: "JUR-C072" }),
+      buildTicket({ id: "3", solicitanteId: "otro", servicioId: "JUR-C073" }),
+      buildTicket({ id: "4", solicitanteId: "otro", servicioId: "JUR-C001" }),
+    ];
+    expect(ticketsDeGerenteSitios(tickets, { uid: "g1" }).map((t) => t.id)).toEqual(["1", "2", "3"]);
+  });
 });
 
 describe("ticketsDeEquipo", () => {

@@ -38,7 +38,7 @@ import { slaEnPausa } from "@/domain/tickets/sla-pausa-rules";
 import { useAuthStore } from "@/stores/auth";
 import { ocultaSla } from "@/types/user";
 
-const COLUMNAS_SLA = ["slaInterno", "diasHabilesTranscurridos", "nivelServicio"];
+const COLUMNAS_SLA = ["slaInterno", "diasHabilesTranscurridos", "nivelServicio", "diasPipeline"];
 
 // ── Filters ───────────────────────────────────────────────────────────────────
 

@@ -5,7 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { subscribeTickets } from "@/lib/tickets";
 import { withLiveDerivedFields } from "@/lib/ticket-derived";
 import { enPipeline } from "@/domain/tickets/pipeline-rules";
-import { ticketsDeEquipo } from "@/domain/tickets/visibilidad-rules";
+import { ticketsDeEquipo, ticketsDeGerenteSitios } from "@/domain/tickets/visibilidad-rules";
 import type { Ticket } from "@/types/ticket";
 
 // Por defecto no incluye los tickets excluidos del pipeline; solo Mantenimiento los necesita.
@@ -29,14 +29,15 @@ export function useTickets({ incluirExcluidos = false }: { incluirExcluidos?: bo
   useEffect(() => {
     if (status !== "signed-in" || !uid) return;
     const unsubscribe = subscribeTickets({ uid, role, supervisaUids: supervisaKey ? supervisaKey.split(",") : [] }, (data) => {
-      const visibles = simulaGerente ? (verComoGerente ? ticketsDeEquipo(data, verComoGerente) : []) : data;
+      const equipo = roleEfectivo === "gerente_sitios" ? ticketsDeGerenteSitios : ticketsDeEquipo;
+      const visibles = simulaGerente ? (verComoGerente ? equipo(data, verComoGerente) : []) : data;
       setTickets((incluirExcluidos ? visibles : enPipeline(visibles)).map(withLiveDerivedFields));
       setLoading(false);
     });
     return unsubscribe;
     // verComoGerente se compara por contenido (equipoKey).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, role, supervisaKey, status, incluirExcluidos, simulaGerente, equipoKey]);
+  }, [uid, role, roleEfectivo, supervisaKey, status, incluirExcluidos, simulaGerente, equipoKey]);
 
   return { tickets, loading };
 }

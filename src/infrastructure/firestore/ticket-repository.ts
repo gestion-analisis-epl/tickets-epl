@@ -8,7 +8,7 @@ import type { Ticket } from "@/types/ticket";
 import type { TicketRepository, RepositoryError } from "@/domain/tickets/ticket-repository";
 import { nuevaEntradaHistorialRef } from "./historial-repository";
 import { nuevoRegistroArchivoRef } from "./archivos-repository";
-import { combinarTickets, uidsConsultaTickets } from "@/domain/tickets/visibilidad-rules";
+import { combinarTickets, serviciosConsultaTickets, uidsConsultaTickets } from "@/domain/tickets/visibilidad-rules";
 
 function toRepositoryError(err: FirestoreError): RepositoryError {
   return { code: err.code };
@@ -94,7 +94,10 @@ export const firestoreTicketRepository: TicketRepository = {
   subscribeMany({ uid, role, supervisaUids }, callback) {
     const ticketsRef = collection(db, "tickets");
     const uids = uidsConsultaTickets({ uid, role, supervisaUids });
-    const consultas = uids ? uids.map((u) => query(ticketsRef, where("solicitanteId", "==", u))) : [query(ticketsRef)];
+    const consultasUids = uids ? uids.map((u) => query(ticketsRef, where("solicitanteId", "==", u))) : [query(ticketsRef)];
+    // Servicios que el rol ve de cualquier solicitante (gerente de sitios): una consulta por servicio, como piden las reglas.
+    const consultasServicio = uids ? serviciosConsultaTickets(role).map((s) => query(ticketsRef, where("servicioId", "==", s))) : [];
+    const consultas = [...consultasUids, ...consultasServicio];
 
     if (consultas.length === 0) {
       callback([]);
