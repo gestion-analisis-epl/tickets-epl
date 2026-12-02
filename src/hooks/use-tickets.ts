@@ -29,8 +29,12 @@ export function useTickets({ incluirExcluidos = false }: { incluirExcluidos?: bo
   useEffect(() => {
     if (status !== "signed-in" || !uid) return;
     const unsubscribe = subscribeTickets({ uid, role, supervisaUids: supervisaKey ? supervisaKey.split(",") : [] }, (data) => {
-      const equipo = roleEfectivo === "gerente_sitios" ? ticketsDeGerenteSitios : ticketsDeEquipo;
-      const visibles = simulaGerente ? (verComoGerente ? equipo(data, verComoGerente) : []) : data;
+      // Gerente de sitios: los servicios C072/C073 se ven aunque no se elija un gerente concreto.
+      const visibles = !simulaGerente
+        ? data
+        : roleEfectivo === "gerente_sitios"
+          ? ticketsDeGerenteSitios(data, verComoGerente ?? { uid: "" })
+          : verComoGerente ? ticketsDeEquipo(data, verComoGerente) : [];
       setTickets((incluirExcluidos ? visibles : enPipeline(visibles)).map(withLiveDerivedFields));
       setLoading(false);
     });
