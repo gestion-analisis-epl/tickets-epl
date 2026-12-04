@@ -44,9 +44,17 @@ describe("hilo de la conversacion", () => {
     expect(hiloEscribible(t)).toBe(false);
   });
 
-  it("un ticket que nunca llego a Pre-Cierre no tiene hilo", () => {
+  it("un ticket sin responsable asignado que nunca llego a Pre-Cierre no tiene hilo", () => {
     expect(hiloVisible({ estatus: "Proceso en tramite" })).toBe(false);
     expect(hiloVisible({ estatus: "Cierre" })).toBe(false);
+    expect(hiloVisible({ estatus: "Proceso en tramite", abogadoAsignadoId: null })).toBe(false);
+  });
+
+  it("con responsable asignado hay hilo en cualquier etapa antes de Cierre, aunque no haya pasado por Pre-Cierre", () => {
+    const t = { estatus: "Proceso en tramite" as const, abogadoAsignadoId: "ab1" };
+    expect(hiloVisible(t)).toBe(true);
+    expect(hiloEscribible(t)).toBe(true);
+    expect(hiloEscribible({ estatus: "Cierre", abogadoAsignadoId: "ab1" })).toBe(false);
   });
 });
 

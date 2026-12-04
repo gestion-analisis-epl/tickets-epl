@@ -1,4 +1,4 @@
-import { crearNotificacion, notificarAsignacion, notificarReasignacion, enviarEmailNotificacion } from "@/lib/notificaciones";
+import { crearNotificacion, notificarAsignacion, notificarReasignacion, notificarDocumentos, enviarEmailNotificacion } from "@/lib/notificaciones";
 import type { TicketNotifier } from "@/domain/tickets/ticket-notifier";
 
 export const firestoreTicketNotifier: TicketNotifier = {
@@ -37,6 +37,15 @@ export const firestoreTicketNotifier: TicketNotifier = {
         paraUid: solicitanteId, paraRoles: null,
       }),
       enviarEmailNotificacion({ tipo: "reasignacion_solicitante", mensaje: mensajeSolicitante, ticketId, ticketFolio: folio }),
+    ]);
+  },
+
+  async documentosSubidos({ ticketId, folio, abogadoId, solicitanteNombre }) {
+    await Promise.all([
+      notificarDocumentos(ticketId, folio, abogadoId, solicitanteNombre),
+      enviarEmailNotificacion({
+        tipo: "documentos_corregidos", mensaje: `${solicitanteNombre} subio documentos nuevos al ticket ${folio}.`, ticketId, ticketFolio: folio,
+      }),
     ]);
   },
 

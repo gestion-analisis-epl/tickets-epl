@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Inbox, UserCheck, ArrowRightCircle, CheckCircle2, MessageSquare, RotateCcw } from "lucide-react";
+import { Bell, CheckCheck, Inbox, UserCheck, ArrowRightCircle, CheckCircle2, MessageSquare, RotateCcw, FileUp } from "lucide-react";
 import { useAuthStore } from "@/stores/auth";
 import { useNotificaciones } from "@/hooks/use-notificaciones";
 import { marcarLeida, marcarTodasLeidas, type Notificacion, type TipoNotificacion } from "@/lib/notificaciones";
@@ -22,6 +22,7 @@ const TIPO_LABEL: Record<TipoNotificacion, string> = {
   pre_cierre: "Ticket en Pre-Cierre",
   comentario_ticket: "Comentario",
   cambios_solicitados: "Cambios solicitados",
+  documentos_corregidos: "Documentos nuevos",
 };
 
 const TIPO_ICON: Record<TipoNotificacion, React.ElementType> = {
@@ -36,6 +37,7 @@ const TIPO_ICON: Record<TipoNotificacion, React.ElementType> = {
   pre_cierre: ArrowRightCircle,
   comentario_ticket: MessageSquare,
   cambios_solicitados: RotateCcw,
+  documentos_corregidos: FileUp,
 };
 
 const TIPO_TONE: Record<TipoNotificacion, string> = {
@@ -50,6 +52,7 @@ const TIPO_TONE: Record<TipoNotificacion, string> = {
   reasignacion_solicitante: "text-indigo-600 bg-indigo-50 border-indigo-100 dark:text-indigo-300 dark:bg-indigo-500/10 dark:border-indigo-500/20",
   comentario_ticket: "text-blue-600 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20",
   cambios_solicitados: "text-amber-600 bg-amber-50 border-amber-100 dark:text-amber-300 dark:bg-amber-500/10 dark:border-amber-500/20",
+  documentos_corregidos: "text-blue-600 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20",
 };
 
 // Panel tipo navbar (absolute, sin portal) — a diferencia de un menu dentro

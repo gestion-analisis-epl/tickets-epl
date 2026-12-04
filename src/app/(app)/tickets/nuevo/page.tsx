@@ -6,7 +6,7 @@ export default function NuevoTicketPage() {
       <div>
         <h1 className="page-rule text-3xl font-semibold">Nuevo ticket</h1>
         <p className="text-sm mt-1 text-muted">
-          Solo necesitas llenar los datos de tu solicitud — Mesa de Control y el abogado asignado
+          Solo necesitas llenar los datos de tu solicitud — Mesa de Control y el responsable asignado
           se encargan del resto.
         </p>
       </div>

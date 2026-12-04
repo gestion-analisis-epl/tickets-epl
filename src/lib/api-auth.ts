@@ -32,7 +32,7 @@ export async function requireAdmin(request: Request): Promise<string> {
 
   const callerDoc = await getAdminDb().collection("users").doc(callerUid).get();
   if (!isAdminRole(callerDoc.data()?.role)) {
-    throw new ApiAuthError(403, "Solo una cuenta admin o gerente juridico puede hacer esto.");
+    throw new ApiAuthError(403, "Solo una cuenta admin o Gerente de Legal puede hacer esto.");
   }
 
   return callerUid;

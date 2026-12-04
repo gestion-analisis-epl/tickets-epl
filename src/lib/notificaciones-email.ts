@@ -18,6 +18,7 @@ export const TIPO_LABEL: Record<TipoNotificacion, string> = {
   pre_cierre: "Ticket en Pre-Cierre",
   comentario_ticket: "Nuevo comentario",
   cambios_solicitados: "Cambios solicitados",
+  documentos_corregidos: "Documentos nuevos del solicitante",
 };
 
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -117,7 +118,8 @@ async function resolverDestinatarios(tipo: TipoNotificacion, ticketId: string): 
   const ticket = (await db.collection("tickets").doc(ticketId).get()).data();
   if (!ticket) return VACIO;
 
-  if (tipo === "asignacion" || tipo === "reasignacion") {
+  // El solicitante subio documentos: se avisa al responsable asignado.
+  if (tipo === "asignacion" || tipo === "reasignacion" || tipo === "documentos_corregidos") {
     return abogadoAsignadoDestino(ticket.abogadoAsignadoId, tipo);
   }
 

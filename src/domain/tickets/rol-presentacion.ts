@@ -7,7 +7,7 @@ export const ETIQUETA_ROL: Record<Role, string> = {
   gerente_sitios: "Gerente de sitios",
   mesa_control: "Mesa de Control",
   abogado: "Abogado",
-  gerente_juridico: "Gerente Jurídico",
+  gerente_juridico: "Gerente de Legal",
   admin: "Administrador",
   jefe_zona: "Jefe de zona",
   sitios: "Sitios",

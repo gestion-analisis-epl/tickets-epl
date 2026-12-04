@@ -17,6 +17,7 @@ export const subscribeTicket = ticketService.subscribeTicket;
 export const updateTicketAsignacion = ticketService.updateTicketAsignacion;
 export const reenviarNotificacionReasignacion = ticketService.reenviarNotificacionReasignacion;
 export const updateTicketSolicitud = ticketService.updateTicketSolicitud;
+export const updateTicketDocumentos = ticketService.updateTicketDocumentos;
 export const updateTicketSitio = ticketService.updateTicketSitio;
 export const updateTicketContrato = ticketService.updateTicketContrato;
 export const updateTicketResumenManual = ticketService.updateTicketResumenManual;

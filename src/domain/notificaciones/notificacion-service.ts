@@ -29,6 +29,17 @@ export function createNotificacionService(repo: NotificacionRepository) {
     });
   }
 
+  // El solicitante subio documentos a un ticket ya asignado: se avisa al responsable (campana).
+  async function notificarDocumentos(ticketId: string, ticketFolio: string, abogadoId: string, solicitanteNombre: string): Promise<void> {
+    const uid = await repo.findUidPorAbogado(abogadoId);
+    if (!uid) return;
+    await repo.crear({
+      ticketId, ticketFolio, tipo: "documentos_corregidos",
+      mensaje: `${solicitanteNombre} subio documentos nuevos al ticket ${ticketFolio}.`,
+      paraUid: uid, paraRoles: null,
+    });
+  }
+
   function subscribeNotificaciones(filter: { uid: string; role: Role }, callback: (notifs: Notificacion[]) => void) {
     return repo.subscribeMany(filter, callback);
   }
@@ -42,7 +53,7 @@ export function createNotificacionService(repo: NotificacionRepository) {
   }
 
   return {
-    crearNotificacion, notificarAsignacion, notificarReasignacion,
+    crearNotificacion, notificarAsignacion, notificarReasignacion, notificarDocumentos,
     subscribeNotificaciones, marcarLeida, marcarTodasLeidas,
   };
 }

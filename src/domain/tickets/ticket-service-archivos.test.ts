@@ -51,6 +51,7 @@ function montar(ticket: Ticket, opts: { historialRoto?: boolean } = {}) {
   const resumenes = { get: async () => null, upsert: async () => {}, updateEstatus: async () => {}, delete: async () => {} };
   const notifier: TicketNotifier = {
     ticketCambioEstatus: async () => {}, ticketAsignado: async () => {}, ticketReasignado: async () => {}, ticketCreado: async () => {},
+    documentosSubidos: async () => {},
   };
   const catalogo: CatalogoLookup = {
     findServicio: (id: string) =>

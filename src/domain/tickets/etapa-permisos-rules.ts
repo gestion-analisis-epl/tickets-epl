@@ -32,12 +32,15 @@ export const CAMPOS_SOLICITUD_DUENO = [
   "fechaCompromiso",
 ] as const;
 
+// Sincronizar con la regla del solicitante dueno en Pre-Cierre en firestore.rules (tickets, allow update).
+export const CAMPOS_DOCUMENTOS_PRE_CIERRE = ["documentacion"] as const;
+
 export const CAMPOS_SATISFACCION = ["satisfaccion", "comentarioSatisfaccion"] as const;
 
 export type CamposPermitidos = { tipo: "todos"; excepto: readonly string[] } | { tipo: "solo"; campos: readonly string[] };
 
 export const MENSAJE_BLOQUEO_PRE_CIERRE =
-  "En Pre-Cierre la solicitud, los documentos y el sitio estan bloqueados; las correcciones se piden en la conversacion.";
+  "En Pre-Cierre la solicitud y el sitio estan bloqueados; las correcciones se piden en la conversacion y el solicitante sube los documentos corregidos.";
 
 // Espejo de "allow update" de tickets en firestore.rules. Para solicitante/gerente_area supone que es
 // el dueno del ticket (si no lo es, las reglas no le dejan nada).
@@ -53,7 +56,8 @@ export function camposPermitidosPorEtapa(estatus: Estatus, rol: Role): CamposPer
   }
   if (isSolicitanteRole(rol)) {
     if (estatus === "Cierre") return { tipo: "solo", campos: CAMPOS_SATISFACCION };
-    if (estatus === "Pre-Cierre") return { tipo: "solo", campos: [] };
+    // En Pre-Cierre la solicitud queda bloqueada, pero el dueno puede subir la version corregida de sus documentos.
+    if (estatus === "Pre-Cierre") return { tipo: "solo", campos: CAMPOS_DOCUMENTOS_PRE_CIERRE };
     return { tipo: "solo", campos: CAMPOS_SOLICITUD_DUENO };
   }
   return { tipo: "solo", campos: [] };
@@ -68,6 +72,11 @@ export function puedeModificarCampos(estatus: Estatus, rol: Role, campos: string
 // Area/servicio/descripcion/documentos en pantalla: solo antes de Pre-Cierre.
 export function solicitudEditable(estatus: Estatus): boolean {
   return estatus !== "Pre-Cierre" && estatus !== "Cierre";
+}
+
+// Documentos: el dueno puede agregar o quitar archivos hasta que el ticket se cierra, tambien en Pre-Cierre.
+export function documentosEditablesPorDueno(estatus: Estatus): boolean {
+  return estatus !== "Cierre";
 }
 
 export function bloqueadoPorPreCierre(estatus: Estatus): boolean {

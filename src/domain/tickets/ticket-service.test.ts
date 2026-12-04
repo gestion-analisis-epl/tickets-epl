@@ -28,6 +28,7 @@ const actorMesa: ActorHistorial = { uid: "u2", nombre: "Mesa", rol: "mesa_contro
 
 function notifierFake(avisos: string[] = []): TicketNotifier {
   return {
+    documentosSubidos: async (i) => { avisos.push(`docs:${i.abogadoId}`); },
     ticketCambioEstatus: async (i) => { avisos.push(i.estatus); },
     ticketAsignado: async () => {}, ticketReasignado: async () => {}, ticketCreado: async () => {},
   };
@@ -212,7 +213,7 @@ describe("historial en el mismo lote que el cambio", () => {
     });
     expect(lotes[0].entradas.map((e) => e.tipo)).toEqual(["asignacion", "notas_cierre"]);
     expect(lotes[0].entradas[0].cambios[0]).toEqual({
-      campo: "abogadoAsignadoId", etiqueta: "Abogado asignado", antes: null, despues: "Karina Valenzuela",
+      campo: "abogadoAsignadoId", etiqueta: "Responsable asignado", antes: null, despues: "Karina Valenzuela",
     });
   });
 
@@ -301,6 +302,43 @@ describe("bloqueo de la solicitud en Pre-Cierre", () => {
     const { service, lotes } = montar(buildTicket({ id: "t1", estatus: "Pre-Cierre" }));
     await expect(service.updateTicketSolicitud("t1", actor, solicitud)).rejects.toThrow(MENSAJE_BLOQUEO_PRE_CIERRE);
     await expect(service.updateTicketSitio("t1", actorMesa, { clave: "K1", alias: "S" })).rejects.toThrow(MENSAJE_BLOQUEO_PRE_CIERRE);
+    expect(lotes).toEqual([]);
+  });
+
+  it("en Pre-Cierre el dueno si puede subir documentos, sin tocar el resto ni el estatus", async () => {
+    const { service, lotes } = montar(buildTicket({ id: "t1", estatus: "Pre-Cierre", documentacion: ["u1"] }));
+    await service.updateTicketDocumentos("t1", actor, ["u1", "u2"]);
+    expect(lotes).toHaveLength(1);
+    expect(lotes[0].patch).toEqual({ documentacion: ["u1", "u2"] });
+  });
+
+  it("avisa al responsable cuando el dueno sube documentos nuevos, y solo entonces", async () => {
+    const dueno: ActorHistorial = { uid: "dueno1", nombre: "Rosa RH", rol: "solicitante" };
+    const base = { id: "t1", estatus: "Pre-Cierre" as const, solicitanteId: "dueno1", abogadoAsignadoId: "ab1", documentacion: ["u1"] };
+
+    const a = montar(buildTicket(base));
+    await a.service.updateTicketDocumentos("t1", dueno, ["u1", "u2"]);
+    expect(a.avisos).toEqual(["docs:ab1"]);
+
+    // Solo quitar un archivo no avisa.
+    const b = montar(buildTicket({ ...base, documentacion: ["u1", "u2"] }));
+    await b.service.updateTicketDocumentos("t1", dueno, ["u1"]);
+    expect(b.avisos).toEqual([]);
+
+    // Sin responsable asignado no hay a quien avisar.
+    const c = montar(buildTicket({ ...base, abogadoAsignadoId: null }));
+    await c.service.updateTicketDocumentos("t1", dueno, ["u1", "u2"]);
+    expect(c.avisos).toEqual([]);
+
+    // Si los sube otra persona (admin) no se avisa al responsable.
+    const d = montar(buildTicket(base));
+    await d.service.updateTicketDocumentos("t1", actor, ["u1", "u2"]);
+    expect(d.avisos).toEqual([]);
+  });
+
+  it("en Cierre ya no se pueden subir documentos", async () => {
+    const { service, lotes } = montar(buildTicket({ id: "t1", estatus: "Cierre" }));
+    await expect(service.updateTicketDocumentos("t1", actor, ["u1"])).rejects.toThrow("cerrado");
     expect(lotes).toEqual([]);
   });
 

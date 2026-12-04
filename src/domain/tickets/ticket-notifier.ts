@@ -4,6 +4,8 @@ export interface TicketNotifier {
   ticketCreado(info: { ticketId: string; folio: string; mensaje: string; solicitanteId: string }): Promise<void>;
   ticketAsignado(info: { ticketId: string; folio: string; abogadoId: string; solicitanteId: string }): Promise<void>;
   ticketReasignado(info: { ticketId: string; folio: string; abogadoId: string; solicitanteId: string }): Promise<void>;
+  // El solicitante subio documentos nuevos a un ticket que ya tiene responsable.
+  documentosSubidos(info: { ticketId: string; folio: string; abogadoId: string; solicitanteNombre: string }): Promise<void>;
   ticketCambioEstatus(info: {
     ticketId: string;
     folio: string;

@@ -14,7 +14,7 @@ const ROLES_SIMULABLES: { rol: Role; etiqueta: string }[] = [
   { rol: "gerente_sitios", etiqueta: "Gerente de sitios" },
   { rol: "mesa_control", etiqueta: "Mesa de control" },
   { rol: "abogado", etiqueta: "Abogado" },
-  { rol: "gerente_juridico", etiqueta: "Gerente juridico" },
+  { rol: "gerente_juridico", etiqueta: "Gerente de Legal" },
   { rol: "jefe_zona", etiqueta: "Jefe de zona" },
   { rol: "sitios", etiqueta: "Sitios" },
 ];
@@ -92,7 +92,7 @@ export function VerComoSelector() {
         onChange={(e) => setVerComo((e.target.value || null) as Role | null)}
         className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
       >
-        <option value="">{roleReal === "admin" ? "Administrador" : "Mi vista (Gerente juridico)"}</option>
+        <option value="">{roleReal === "admin" ? "Administrador" : "Mi vista (Gerente de Legal)"}</option>
         {ROLES_SIMULABLES.filter((r) => r.rol !== roleReal).map((r) => (
           <option key={r.rol} value={r.rol}>{r.etiqueta}</option>
         ))}

@@ -9,7 +9,7 @@ export interface Abogado {
 // asignado"), separado en nombre/puesto/zona para el desplegable de
 // asignacion (ver ticket-detail.tsx).
 export const ABOGADOS: Abogado[] = [
-  { id: "Alejandra Ramirez - Gerente Juridico", nombre: "Alejandra Ramirez", puesto: "Gerente Juridico" },
+  { id: "Alejandra Ramirez - Gerente Juridico", nombre: "Alejandra Ramirez", puesto: "Gerente de Legal" },
   { id: "Andres Medina - Mesa de Control", nombre: "Andres Medina", puesto: "Mesa de Control" },
   { id: "Karina Valenzuela - Abogado Corporativo", nombre: "Karina Valenzuela", puesto: "Abogado Corporativo" },
   { id: "Jessica Valadez - Abogado Comercial", nombre: "Jessica Valadez", puesto: "Abogado Comercial" },

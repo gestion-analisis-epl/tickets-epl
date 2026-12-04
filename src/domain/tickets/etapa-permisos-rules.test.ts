@@ -3,6 +3,7 @@ import {
   bloqueadoPorPreCierre,
   CAMPOS_PROCESO_PRE_CIERRE,
   camposPermitidosPorEtapa,
+  documentosEditablesPorDueno,
   puedeModificarCampos,
   solicitudEditable,
 } from "./etapa-permisos-rules";
@@ -22,12 +23,30 @@ describe("camposPermitidosPorEtapa", () => {
     expect(puedeModificarCampos("Pre-Cierre", "admin", ["abogadoAsignadoId", "fechaAsignacion", "fechaCompromiso"])).toBe(true);
   });
 
-  it("en Pre-Cierre nadie cambia descripcion, servicio, area, sitio, documentos ni datos del contrato", () => {
+  it("en Pre-Cierre nadie cambia descripcion, servicio, area, sitio ni datos del contrato", () => {
     for (const rol of ["admin", "gerente_juridico", "mesa_control", "abogado", "solicitante", "gerente_area"] as const) {
-      for (const campo of ["descripcion", "servicioId", "areaEmpresa", "sitioArrendamiento", "documentacion", "contratoArrendamiento"]) {
+      for (const campo of ["descripcion", "servicioId", "areaEmpresa", "sitioArrendamiento", "contratoArrendamiento"]) {
         expect(puedeModificarCampos("Pre-Cierre", rol, [campo])).toBe(false);
       }
     }
+  });
+
+  it("en Pre-Cierre el dueno solo puede subir la version corregida de sus documentos", () => {
+    for (const rol of ["solicitante", "gerente_area"] as const) {
+      expect(puedeModificarCampos("Pre-Cierre", rol, ["documentacion"])).toBe(true);
+      expect(puedeModificarCampos("Pre-Cierre", rol, ["documentacion", "descripcion"])).toBe(false);
+    }
+    // Legal y admin no editan documentos en Pre-Cierre: regresan el ticket a otra etapa.
+    for (const rol of ["admin", "gerente_juridico", "mesa_control", "abogado"] as const) {
+      expect(puedeModificarCampos("Pre-Cierre", rol, ["documentacion"])).toBe(false);
+    }
+    expect(puedeModificarCampos("Cierre", "solicitante", ["documentacion"])).toBe(false);
+  });
+
+  it("documentosEditablesPorDueno: hasta que se cierra", () => {
+    expect(documentosEditablesPorDueno("Proceso en tramite")).toBe(true);
+    expect(documentosEditablesPorDueno("Pre-Cierre")).toBe(true);
+    expect(documentosEditablesPorDueno("Cierre")).toBe(false);
   });
 
   it("Legal no admin nunca reasigna abogado", () => {

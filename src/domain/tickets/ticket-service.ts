@@ -28,7 +28,7 @@ import { primeraEntradaPreCierre, ticketLlegoAPreCierreOCierre } from "@/domain/
 import { calcularPatchSitio } from "./sitio-rules";
 import { calcularPatchContrato, type ContratoEdicionInput } from "./contrato-edicion-rules";
 import type { ActorHistorial } from "@/types/historial";
-import { bloqueadoPorPreCierre, MENSAJE_BLOQUEO_PRE_CIERRE, solicitudEditable } from "./etapa-permisos-rules";
+import { bloqueadoPorPreCierre, documentosEditablesPorDueno, MENSAJE_BLOQUEO_PRE_CIERRE, solicitudEditable } from "./etapa-permisos-rules";
 import { requiereDatosContrato } from "./contrato-edicion-rules";
 import { conVisibilidad, entradaContrato, entradaExclusion, entradaSitio, entradasAsignacion, entradasSolicitud } from "./historial-rules";
 
@@ -165,11 +165,23 @@ export function createTicketService(
   async function reenviarNotificacionReasignacion(folio: string): Promise<void> {
     const ticket = await repo.getByFolio(folio);
     if (!ticket) throw new Error(`No se encontro el ticket ${folio}.`);
-    if (!ticket.abogadoAsignadoId) throw new Error(`El ticket ${folio} no tiene abogado asignado.`);
+    if (!ticket.abogadoAsignadoId) throw new Error(`El ticket ${folio} no tiene responsable asignado.`);
 
     await notifier.ticketReasignado({
       ticketId: ticket.id, folio: ticket.folio, abogadoId: ticket.abogadoAsignadoId, solicitanteId: ticket.solicitanteId,
     });
+  }
+
+  // Cuando el solicitante dueno agrega documentos a un ticket que ya tiene responsable (por ejemplo la version
+  // corregida que se pidio en el chat), se le avisa. Best-effort: el cambio ya se guardo.
+  async function avisarDocumentosNuevos(current: Ticket, documentacion: string[], actor: ActorHistorial): Promise<void> {
+    const hayNuevos = documentacion.some((url) => !current.documentacion.includes(url));
+    if (!hayNuevos || !current.abogadoAsignadoId || actor.uid !== current.solicitanteId) return;
+    await notifier
+      .documentosSubidos({
+        ticketId: current.id, folio: current.folio, abogadoId: current.abogadoAsignadoId, solicitanteNombre: actor.nombre,
+      })
+      .catch((err) => console.error("Aviso de documentos nuevos fallo:", err instanceof Error ? err.message : "error desconocido"));
   }
 
   async function updateTicketSolicitud(id: string, actor: ActorHistorial, input: SolicitudInput): Promise<void> {
@@ -192,6 +204,20 @@ export function createTicketService(
     ];
     await repo.updateConHistorial(id, patch, entradas, registros);
     await refrescarResumenSiVisible({ ...current, ...patch } as Ticket);
+    await avisarDocumentosNuevos(current, patch.documentacion ?? current.documentacion, actor);
+  }
+
+  // Solo documentos: es lo unico que el dueno puede tocar en Pre-Cierre (sube la version corregida que se pidio en el chat).
+  // No cambia estatus, SLA ni el resto de la solicitud.
+  async function updateTicketDocumentos(id: string, actor: ActorHistorial, documentacion: string[]): Promise<void> {
+    const current = await repo.getById(id);
+    if (!current) throw new Error("Ticket no encontrado.");
+    if (!documentosEditablesPorDueno(current.estatus)) throw new Error("El ticket ya esta cerrado.");
+
+    const registros = registrosPorCambioDeUrls(current.documentacion, documentacion, "documentacion", actor, new Date());
+    await repo.updateConHistorial(id, { documentacion }, registros.map(entradaArchivo), registros);
+    await refrescarResumenSiVisible({ ...current, documentacion } as Ticket);
+    await avisarDocumentosNuevos(current, documentacion, actor);
   }
 
   async function updateTicketSitio(id: string, actor: ActorHistorial, sitio: SitioArrendamiento): Promise<void> {
@@ -367,6 +393,7 @@ export function createTicketService(
     updateTicketAsignacion,
     reenviarNotificacionReasignacion,
     updateTicketSolicitud,
+    updateTicketDocumentos,
     updateTicketSitio,
     updateTicketContrato,
     updateTicketResumenManual,

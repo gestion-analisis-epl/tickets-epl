@@ -8,10 +8,10 @@ import type { CatalogoServicio } from "@/types/catalogo";
  * uso (importarCatalogoEstatico()), no se lee en ningun otro lado.
  */
 export const CATALOGO_SERVICIOS_SEED: CatalogoServicio[] = [
-  { id: "JUR-C001", puestoResponsable: "Gerente Juridico", servicio: "Tramite legal ante el SAT", solicitanteTipico: "Finanzas", categoria: "Servicios extraordinarios", slaInterno: 10, slaDespachoRef: 20 },
-  { id: "JUR-C002", puestoResponsable: "Gerente Juridico", servicio: "Asunto legal especial (Direccion)", solicitanteTipico: "Direccion General", categoria: "Servicios extraordinarios", slaInterno: 10, slaDespachoRef: 20 },
-  { id: "JUR-C003", puestoResponsable: "Gerente Juridico", servicio: "Integracion de expediente bancario", solicitanteTipico: "Finanzas / Tesoreria", categoria: "Control documental", slaInterno: 1, slaDespachoRef: 3 },
-  { id: "JUR-C004", puestoResponsable: "Gerente Juridico", servicio: "Validacion legal de seguro / fianza", solicitanteTipico: "Finanzas / areas operativas", categoria: "Contratos", slaInterno: 7, slaDespachoRef: 12 },
+  { id: "JUR-C001", puestoResponsable: "Gerente de Legal", servicio: "Tramite legal ante el SAT", solicitanteTipico: "Finanzas", categoria: "Servicios extraordinarios", slaInterno: 10, slaDespachoRef: 20 },
+  { id: "JUR-C002", puestoResponsable: "Gerente de Legal", servicio: "Asunto legal especial (Direccion)", solicitanteTipico: "Direccion General", categoria: "Servicios extraordinarios", slaInterno: 10, slaDespachoRef: 20 },
+  { id: "JUR-C003", puestoResponsable: "Gerente de Legal", servicio: "Integracion de expediente bancario", solicitanteTipico: "Finanzas / Tesoreria", categoria: "Control documental", slaInterno: 1, slaDespachoRef: 3 },
+  { id: "JUR-C004", puestoResponsable: "Gerente de Legal", servicio: "Validacion legal de seguro / fianza", solicitanteTipico: "Finanzas / areas operativas", categoria: "Contratos", slaInterno: 7, slaDespachoRef: 12 },
   { id: "JUR-C005", puestoResponsable: "Mesa de Control", servicio: "Alta / renovacion de proveeduria (gobierno)", solicitanteTipico: "Comercial / Operaciones", categoria: "Control documental", slaInterno: 1, slaDespachoRef: 3 },
   { id: "JUR-C006", puestoResponsable: "Mesa de Control", servicio: "Alta de proveeduria comercial (IP)", solicitanteTipico: "Comercial", categoria: "Control documental", slaInterno: 1, slaDespachoRef: 3 },
   { id: "JUR-C007", puestoResponsable: "Mesa de Control", servicio: "Carta de devolucion de prima de seguro", solicitanteTipico: "Finanzas / Comercial", categoria: "Control documental", slaInterno: 1, slaDespachoRef: 3 },

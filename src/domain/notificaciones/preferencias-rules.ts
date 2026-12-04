@@ -13,9 +13,9 @@ const SOLICITANTE: TipoNotificacion[] = [
 // rol abogado, mesa_control o gerente_juridico), por eso esos roles ofrecen ambos tipos.
 const CORREOS_POR_ROL: Record<Role, TipoNotificacion[]> = {
   admin: ["nuevo_ticket", "cambio_estatus", "cierre", "comentario_ticket"],
-  gerente_juridico: ["nuevo_ticket", "cambio_estatus", "cierre", "comentario_ticket", "cambios_solicitados"],
-  abogado: ["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados"],
-  mesa_control: ["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados"],
+  gerente_juridico: ["nuevo_ticket", "cambio_estatus", "cierre", "comentario_ticket", "cambios_solicitados", "documentos_corregidos"],
+  abogado: ["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados", "documentos_corregidos"],
+  mesa_control: ["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados", "documentos_corregidos"],
   solicitante: SOLICITANTE,
   // Como solicitante + el cierre de los tickets que supervisa.
   gerente_area: [...SOLICITANTE, "cierre"],
@@ -37,6 +37,7 @@ export const ETIQUETA_CORREO: Record<TipoNotificacion, string> = {
   pre_cierre: "Ticket en Pre-Cierre",
   comentario_ticket: "Comentario en la conversacion de un ticket",
   cambios_solicitados: "Cambios solicitados por el jefe de zona",
+  documentos_corregidos: "El solicitante subio documentos a un ticket que tienes asignado",
 };
 
 export function tiposCorreoEditables(role: Role): TipoNotificacion[] {

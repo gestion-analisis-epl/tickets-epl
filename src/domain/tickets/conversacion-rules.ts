@@ -16,15 +16,17 @@ export function validarTextoComentario(texto: string): ResultadoTexto {
   return { ok: true, texto: limpio };
 }
 
-type EstadoHilo = Pick<Ticket, "estatus" | "conversacionAbiertaEn">;
+type EstadoHilo = Pick<Ticket, "estatus" | "conversacionAbiertaEn"> & Partial<Pick<Ticket, "abogadoAsignadoId">>;
 
 // Primera entrada a Pre-Cierre; los tickets que ya estaban ahi al desplegar la abren al salir.
 export function debeAbrirConversacion(current: EstadoHilo, nuevoEstatus: Estatus): boolean {
   return !current.conversacionAbiertaEn && (nuevoEstatus === "Pre-Cierre" || current.estatus === "Pre-Cierre");
 }
 
+// El chat existe desde que el ticket tiene responsable asignado (antes solo desde Pre-Cierre), asi Legal puede pedir
+// correcciones en cualquier etapa. Sincronizar con hiloEscribible() en firestore.rules.
 export function hiloVisible(ticket: EstadoHilo): boolean {
-  return !!ticket.conversacionAbiertaEn || ticket.estatus === "Pre-Cierre";
+  return !!ticket.conversacionAbiertaEn || ticket.estatus === "Pre-Cierre" || !!ticket.abogadoAsignadoId;
 }
 
 // Sincronizar con hiloEscribible() en firestore.rules.

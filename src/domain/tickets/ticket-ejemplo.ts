@@ -130,6 +130,7 @@ export function crearServicioEjemplo(inicial: Ticket, catalogo: CatalogoLookup, 
     ticketAsignado: async () => {},
     ticketReasignado: async () => {},
     ticketCreado: async () => {},
+    documentosSubidos: async () => {},
   };
 
   const resumenes = {

@@ -6,7 +6,7 @@ export const CATEGORIA_CONSTANCIAS = "Constancias de Capacitación";
 export const SERVICIO_FIRMA_CONSTANCIA_ID = "JUR-C075";
 
 // Puesto (tal como esta en data/abogados.ts) de quien atiende y firma las constancias.
-export const PUESTO_GERENCIA_LEGAL = "Gerente Juridico";
+export const PUESTO_GERENCIA_LEGAL = "Gerente de Legal";
 
 export function esServicioConstancias(servicioId: string | null | undefined): boolean {
   return servicioId === SERVICIO_FIRMA_CONSTANCIA_ID;

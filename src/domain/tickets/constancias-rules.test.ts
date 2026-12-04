@@ -19,7 +19,7 @@ describe("constancias", () => {
   it("asigna solo a la Gerencia en la categoria de constancias", () => {
     const solo = abogadosAsignables("Constancias de Capacitación", ABOGADOS);
     expect(solo).toHaveLength(1);
-    expect(solo[0].puesto).toBe("Gerente Juridico");
+    expect(solo[0].puesto).toBe("Gerente de Legal");
     expect(abogadosAsignables("Contratos", ABOGADOS)).toHaveLength(ABOGADOS.length);
   });
 

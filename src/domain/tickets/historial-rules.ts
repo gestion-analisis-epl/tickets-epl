@@ -66,7 +66,7 @@ export const CAMPOS_ESTATUS: CampoVigilado[] = [
 ];
 
 export const CAMPOS_ASIGNACION: CampoVigilado[] = [
-  { campo: "abogadoAsignadoId", etiqueta: "Abogado asignado", formato: textoAbogado },
+  { campo: "abogadoAsignadoId", etiqueta: "Responsable asignado", formato: textoAbogado },
   { campo: "fechaAsignacion", etiqueta: "Fecha de asignación" },
   { campo: "fechaCompromiso", etiqueta: "Fecha compromiso" },
 ];

@@ -42,6 +42,7 @@ export const ACENTO_POR_TIPO: Record<TipoNotificacion, string> = {
   pre_cierre: AMBAR,
   comentario_ticket: AZUL,
   cambios_solicitados: AMBAR,
+  documentos_corregidos: AZUL,
 };
 
 const ETIQUETA_POR_TIPO: Record<TipoNotificacion, string> = {
@@ -56,6 +57,7 @@ const ETIQUETA_POR_TIPO: Record<TipoNotificacion, string> = {
   pre_cierre: "Ticket en Pre-Cierre",
   comentario_ticket: "Nuevo comentario",
   cambios_solicitados: "Cambios solicitados",
+  documentos_corregidos: "Documentos nuevos del solicitante",
 };
 
 const ETIQUETA_CAMPO: Record<CampoTicket, string> = {
@@ -84,6 +86,7 @@ const CAMPOS_POR_TIPO: Record<TipoNotificacion, CampoTicket[]> = {
   // El jefe de zona tambien recibe comentario_ticket: mismos datos minimos que pre_cierre.
   comentario_ticket: ["sitio", "solicitante"],
   cambios_solicitados: ["estatus", "sitio", "abogado"],
+  documentos_corregidos: ["solicitante", "servicio", "estatus"],
 };
 
 // Texto sobre el acento: el ambar es claro, necesita texto oscuro (mismo criterio que --warning-foreground).

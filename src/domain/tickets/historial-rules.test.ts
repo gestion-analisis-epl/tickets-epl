@@ -115,7 +115,7 @@ describe("entradasAsignacion", () => {
     };
     const entradas = entradasAsignacion(antes, patch, actor, AHORA);
     expect(entradas.map((e) => e.tipo)).toEqual(["estatus", "asignacion", "notas_cierre"]);
-    expect(entradas[1].cambios[0]).toEqual({ campo: "abogadoAsignadoId", etiqueta: "Abogado asignado", antes: null, despues: "Karina Valenzuela" });
+    expect(entradas[1].cambios[0]).toEqual({ campo: "abogadoAsignadoId", etiqueta: "Responsable asignado", antes: null, despues: "Karina Valenzuela" });
   });
 
   it("sin cambios efectivos no devuelve entradas (historialEstatus no se vigila)", () => {

@@ -478,7 +478,7 @@ export function UsuariosPanel() {
               </div>
               <p className="text-xs text-muted mt-1">
                 Marca los avisos de gestion que debe recibir aunque su rol no los incluya, por ejemplo quien cubre al
-                gerente juridico. Desmarca al terminar la cobertura.
+                Gerente de Legal. Desmarca al terminar la cobertura.
               </p>
             </div>
           )}

@@ -11,8 +11,8 @@ describe("tiposCorreoEditables", () => {
 
   it("ofrece a cada rol solo los correos que recibe hoy", () => {
     expect(tiposCorreoEditables("admin")).toEqual(["nuevo_ticket", "cambio_estatus", "cierre", "comentario_ticket"]);
-    expect(tiposCorreoEditables("abogado")).toEqual(["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados"]);
-    expect(tiposCorreoEditables("mesa_control")).toEqual(["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados"]);
+    expect(tiposCorreoEditables("abogado")).toEqual(["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados", "documentos_corregidos"]);
+    expect(tiposCorreoEditables("mesa_control")).toEqual(["asignacion", "reasignacion", "comentario_ticket", "cambios_solicitados", "documentos_corregidos"]);
   });
 
   it("el rol sitios solo recibe el aviso de Pre-Cierre (no participa en la conversacion)", () => {

@@ -57,7 +57,7 @@ import {
 import { isAdminRole, ocultaSla } from "@/types/user";
 import { esUrlStorageSegura } from "@/lib/storage-ruta";
 import { slaEnPausa } from "@/domain/tickets/sla-pausa-rules";
-import { bloqueadoPorPreCierre, solicitudEditable } from "@/domain/tickets/etapa-permisos-rules";
+import { bloqueadoPorPreCierre, documentosEditablesPorDueno, solicitudEditable } from "@/domain/tickets/etapa-permisos-rules";
 import { actorDesdeSesion, puedeVerHistorial, puedeVerHistorialFiltrado } from "@/domain/tickets/historial-rules";
 import { puedeEditarContrato, requiereDatosContrato } from "@/domain/tickets/contrato-edicion-rules";
 import { validarContrato, type ContratoCapturado } from "@/domain/tickets/nuevo-ticket-validacion";
@@ -117,7 +117,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     () => (ejemplo ? crearServicioEjemplo(ejemplo, { findServicio }, setTicketEjemplo) : ticketsApi),
     [ejemplo]
   );
-  const { updateTicketAsignacion, updateTicketSolicitud, updateTicketSitio, updateTicketContrato, updateTicketRevisionLegal, updateTicketAltaRetroactiva, submitSatisfaccion, deleteTicket } = api;
+  const { updateTicketAsignacion, updateTicketSolicitud, updateTicketDocumentos, updateTicketSitio, updateTicketContrato, updateTicketRevisionLegal, updateTicketAltaRetroactiva, submitSatisfaccion, deleteTicket } = api;
   const uploadTicketFile = modoEjemplo ? subirArchivoEjemplo : storageApi.uploadTicketFile;
   const deleteTicketDocument = modoEjemplo ? async (_: string) => {} : storageApi.deleteTicketDocument;
   const deleteTicketDocumentByUrl = modoEjemplo ? async (_: string) => {} : storageApi.deleteTicketDocumentByUrl;
@@ -213,7 +213,9 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
   // Documentacion: ademas del dueno/admin, el abogado asignado a ESTE ticket
   // y gerente_juridico (ya cubierto por isAdminRole) pueden subir/borrar archivos.
   const esAbogadoAsignado = role === "abogado" && !!abogadoId && abogadoId === tp.abogadoAsignadoId;
-  const puedeEditarDocumentos = (puedeEditarSolicitud || esAbogadoAsignado) && solicitudEditable(ticket.estatus);
+  // En Pre-Cierre la solicitud queda bloqueada, pero el dueno puede subir la version corregida de sus documentos.
+  const soloDocumentosPreCierre = esDueno && bloqueadoPorPreCierre(ticket.estatus) && documentosEditablesPorDueno(ticket.estatus);
+  const puedeEditarDocumentos = ((puedeEditarSolicitud || esAbogadoAsignado) && solicitudEditable(ticket.estatus)) || soloDocumentosPreCierre;
   // Sin repetidos: en un ticket anterior los documentos viejos pueden reaparecer con su nombre nuevo.
   const todaLaDocumentacion = Array.from(new Set([
     ...ticket.documentacion,
@@ -424,7 +426,8 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
 
   async function handleGuardarSolicitud() {
     if (!actor) return;
-    const erroresCampos = validarRespuestas(camposEdicion, respuestasForm);
+    // En Pre-Cierre solo se guardan documentos; los demas campos no se tocan ni se validan.
+    const erroresCampos = soloDocumentosPreCierre ? {} : validarRespuestas(camposEdicion, respuestasForm);
     setCamposErrors(erroresCampos);
     if (Object.keys(erroresCampos).length > 0) {
       setSolicitudError("Revisa los campos marcados antes de guardar.");
@@ -436,13 +439,17 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
       const nuevosUrls = nuevosArchivos.filter((f) => f.status === "done" && f.url).map((f) => f.url!);
       const docsEliminados = ticket!.documentacion.filter((u) => !docsExistentesForm.includes(u));
 
-      await updateTicketSolicitud(id, actor, {
-        areaEmpresa: areaEmpresaForm,
-        servicioId: servicioIdForm,
-        descripcion: descripcionForm,
-        documentacion: [...docsExistentesForm, ...nuevosUrls],
-        camposAdicionales: armarCamposAdicionales(camposEdicion, respuestasForm),
-      });
+      if (soloDocumentosPreCierre) {
+        await updateTicketDocumentos(id, actor, [...docsExistentesForm, ...nuevosUrls]);
+      } else {
+        await updateTicketSolicitud(id, actor, {
+          areaEmpresa: areaEmpresaForm,
+          servicioId: servicioIdForm,
+          descripcion: descripcionForm,
+          documentacion: [...docsExistentesForm, ...nuevosUrls],
+          camposAdicionales: armarCamposAdicionales(camposEdicion, respuestasForm),
+        });
+      }
 
       await Promise.all(docsEliminados.map((url) => deleteTicketDocumentByUrl(url).catch(() => {})));
 
@@ -534,7 +541,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
         </div>
         {bloqueadoPorPreCierre(ticket.estatus) && (
           <p className="text-xs text-muted">
-            En Pre-Cierre la solicitud, los documentos y el sitio estan bloqueados. Las correcciones se piden en la conversacion.
+            En Pre-Cierre la solicitud y el sitio estan bloqueados. Las correcciones se piden en la conversacion y el solicitante puede subir los documentos corregidos.
           </p>
         )}
 
@@ -581,7 +588,11 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted">Como abogado asignado solo puedes editar la documentacion adjunta.</p>
+              <p className="text-xs text-muted">
+                {soloDocumentosPreCierre
+                  ? "Aqui puedes subir la version corregida de tus documentos. El resto de la solicitud ya no se puede cambiar."
+                  : "Como responsable asignado solo puedes editar la documentacion adjunta."}
+              </p>
             )}
 
             {docsExistentesForm.length > 0 && (
