@@ -82,4 +82,5 @@ export const CATALOGO_SERVICIOS_SEED: CatalogoServicio[] = [
   { id: "JUR-C072", puestoResponsable: "Abogado Regional", servicio: "Cambio de Arrendador", solicitanteTipico: "Operaciones", categoria: "Arrendamientos", slaInterno: 2, slaDespachoRef: 4 },
   { id: "JUR-C073", puestoResponsable: "Abogado Regional", servicio: "Contratos / Convenios de Arrendamiento", solicitanteTipico: "Operaciones", categoria: "Arrendamientos", slaInterno: 4, slaDespachoRef: 8 },
   { id: "JUR-C074", puestoResponsable: "Abogado Regional", servicio: "Atencion a Arrendamiento", solicitanteTipico: "Operaciones", categoria: "Arrendamientos", slaInterno: 2, slaDespachoRef: 4 },
+  { id: "JUR-C075", puestoResponsable: "Gerente de Legal", servicio: "Firma de Constancia", solicitanteTipico: "RH / Seguridad", categoria: "Constancias de Capacitación", slaInterno: 3, slaDespachoRef: 3 },
 ];

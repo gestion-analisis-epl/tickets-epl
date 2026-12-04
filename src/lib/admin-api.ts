@@ -57,12 +57,12 @@ export async function cambiarArchivadoServicio(id: string, archivado: boolean, v
   await llamar(`/api/admin/servicios/${encodeURIComponent(id)}/archivo`, { method: "POST", json: { archivado, version } });
 }
 
-export async function crearCategoriaAdmin(nombre: string, tono: BadgeTone): Promise<void> {
-  await llamar("/api/admin/categorias", { method: "POST", json: { nombre, tono } });
+export async function crearCategoriaAdmin(nombre: string, tono: BadgeTone, correosAutorizados?: string): Promise<void> {
+  await llamar("/api/admin/categorias", { method: "POST", json: { nombre, tono, correosAutorizados } });
 }
 
-export async function actualizarTonoCategoriaAdmin(id: string, tono: BadgeTone, version: number): Promise<void> {
-  await llamar(`/api/admin/categorias/${encodeURIComponent(id)}`, { method: "PUT", json: { tono, version } });
+export async function actualizarTonoCategoriaAdmin(id: string, tono: BadgeTone, version: number, correosAutorizados?: string): Promise<void> {
+  await llamar(`/api/admin/categorias/${encodeURIComponent(id)}`, { method: "PUT", json: { tono, version, correosAutorizados } });
 }
 
 export async function cambiarArchivadoCategoria(id: string, archivado: boolean, version: number): Promise<void> {

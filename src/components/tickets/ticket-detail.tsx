@@ -30,6 +30,7 @@ import { SitioSelector, seleccionDeSitio } from "./sitio-selector";
 import { SELECCION_VACIA, type SeleccionSitio } from "@/domain/sitios/sitios-rules";
 import { puedeActualizarSitio } from "@/domain/tickets/sitio-rules";
 import { ABOGADOS } from "@/lib/data/abogados";
+import { abogadosAsignables, esCategoriaConstancias, NOTA_CIERRE_FIRMADO } from "@/domain/tickets/constancias-rules";
 import { useAreas } from "@/hooks/use-areas";
 import { useCamposAdicionales } from "@/hooks/use-campos-adicionales";
 import { CampoAdicionalInput } from "@/components/forms/campo-adicional";
@@ -43,6 +44,7 @@ import { ESTATUS_VALUES, type Estatus, type Ticket } from "@/types/ticket";
 import { EstatusBadge, CategoriaBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SLA_ASIGNACION_DIAS, diasAsignacionDe } from "@/domain/tickets/asignacion-rules";
 import { formatFecha, formatFechaSolo } from "@/lib/format-fecha";
 import { formatMonedaMXN, formatMontoInput, parseMontoInput } from "@/lib/text-format";
 import {
@@ -633,6 +635,16 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
               <div><dt className="text-muted">Puesto responsable</dt><dd className="font-medium">{ticket.puestoResponsableSugerido}</dd></div>
               {!ocultaSla(role) && <div><dt className="text-muted">SLA interno</dt><dd className="font-medium">{ticket.slaInterno} días hábiles</dd></div>}
               {!ocultaSla(role) && <div><dt className="text-muted">Días de gestión total</dt><dd className="font-medium tabular-nums">{ticket.diasPipeline ?? 0}</dd></div>}
+              {!ocultaSla(role) && <div>
+                <dt className="text-muted">SLA de asignación (máx. {SLA_ASIGNACION_DIAS} día hábil)</dt>
+                {diasAsignacionDe(ticket) == null ? (
+                  <dd className="font-medium text-muted">Pendiente de asignar</dd>
+                ) : (
+                  <dd className={cn("font-medium tabular-nums", diasAsignacionDe(ticket)! > SLA_ASIGNACION_DIAS ? "text-danger" : "text-success")}>
+                    {diasAsignacionDe(ticket)! > SLA_ASIGNACION_DIAS ? "Incumplido" : "Cumplido"} ({diasAsignacionDe(ticket)} días)
+                  </dd>
+                )}
+              </div>}
               {!ocultaSla(role) && <div><dt className="text-muted">Fecha compromiso</dt><dd className="font-medium">{formatFecha(ticket.fechaCompromiso)}</dd></div>}
               {!ocultaSla(role) && <div>
                 <dt className="text-muted">Nivel de servicio</dt>
@@ -909,14 +921,19 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
                 <label className="field-label">Estatus</label>
                 <select
                   value={estatusForm}
-                  onChange={(e) => setEstatusForm(e.target.value as Estatus)}
+                  onChange={(e) => {
+                    const nuevo = e.target.value as Estatus;
+                    setEstatusForm(nuevo);
+                    // Constancias: al cerrar la nota es siempre "Firmado"; se propone para que no haya que teclearla.
+                    if (nuevo === "Cierre" && esCategoriaConstancias(ticket.categoria) && !notasForm.trim()) setNotasForm(NOTA_CIERRE_FIRMADO);
+                  }}
                   className="w-full field"
                 >
                   {ESTATUS_VALUES.map((e) => <option key={e} value={e}>{e}</option>)}
                 </select>
               </div>
               <div>
-                <label className="field-label">Abogado asignado</label>
+                <label className="field-label">Responsable asignado</label>
                 <select
                   value={abogadoForm}
                   onChange={(e) => setAbogadoForm(e.target.value)}
@@ -924,10 +941,10 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
                   className="w-full field disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <option value="">Sin asignar</option>
-                  {ABOGADOS.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+                  {abogadosAsignables(ticket.categoria, ABOGADOS).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                 </select>
                 {!puedeAsignarAbogado && (
-                  <p className="text-xs text-muted mt-1">Solo Admin/Gerente Juridico pueden reasignar.</p>
+                  <p className="text-xs text-muted mt-1">Solo Mesa de Control, Admin y Gerente de Legal pueden asignar.</p>
                 )}
               </div>
             </div>
@@ -966,7 +983,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <div><dt className="text-muted">Estatus</dt><dd className="font-medium">{ticket.estatus}</dd></div>
               <div>
-                <dt className="text-muted">Abogado asignado</dt>
+                <dt className="text-muted">Responsable asignado</dt>
                 <dd className="font-medium">
                   {ABOGADOS.find((a) => a.id === ticket.abogadoAsignadoId)?.nombre ?? ticket.abogadoAsignadoId ?? "Sin asignar"}
                 </dd>

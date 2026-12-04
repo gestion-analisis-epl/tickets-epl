@@ -1,12 +1,14 @@
 import type { Ticket } from "@/types/ticket";
 import { ESTATUS_VALUES } from "@/types/ticket";
 import { findAbogado } from "@/lib/data/abogados";
+import { SLA_ASIGNACION_DIAS, diasAsignacionDe } from "@/domain/tickets/asignacion-rules";
 
 export interface DashboardStats {
   total: number;
   activos: number;
   cerrados: number;
   cumplimientoSLA: number | null; // % de cerrados con nivelServicio >= 0
+  cumplimientoAsignacion: number | null; // % de asignados con diasAsignacion <= SLA_ASIGNACION_DIAS
   satisfaccionPromedio: number | null; // 1-10
   porEstatus: { label: string; value: number }[];
   porCategoria: { label: string; value: number }[];
@@ -20,6 +22,11 @@ export function computeDashboardStats(tickets: Ticket[], categorias: string[]): 
   const cerradosConSLA = cerrados.filter((t) => t.nivelServicio != null);
   const cumplimientoSLA = cerradosConSLA.length
     ? Math.round((cerradosConSLA.filter((t) => t.nivelServicio! >= 0).length / cerradosConSLA.length) * 100)
+    : null;
+
+  const conAsignacion = tickets.filter((t) => diasAsignacionDe(t) != null);
+  const cumplimientoAsignacion = conAsignacion.length
+    ? Math.round((conAsignacion.filter((t) => diasAsignacionDe(t)! <= SLA_ASIGNACION_DIAS).length / conAsignacion.length) * 100)
     : null;
 
   const conSatisfaccion = tickets.filter((t) => t.satisfaccion != null);
@@ -51,6 +58,7 @@ export function computeDashboardStats(tickets: Ticket[], categorias: string[]): 
     activos,
     cerrados: cerrados.length,
     cumplimientoSLA,
+    cumplimientoAsignacion,
     satisfaccionPromedio,
     porEstatus,
     porCategoria,
@@ -58,7 +66,7 @@ export function computeDashboardStats(tickets: Ticket[], categorias: string[]): 
   };
 }
 
-export type KpiKey = "total" | "activos" | "sla" | "satisfaccion";
+export type KpiKey = "total" | "activos" | "sla" | "asignacion" | "satisfaccion";
 
 const porFecha = (a: Ticket, b: Ticket) => a.fechaSolicitud.localeCompare(b.fechaSolicitud);
 
@@ -72,6 +80,10 @@ export function ticketsParaKpi(tickets: Ticket[], kpi: KpiKey): Ticket[] {
       return tickets
         .filter((t) => t.estatus === "Cierre" && t.nivelServicio != null)
         .sort((a, b) => a.nivelServicio! - b.nivelServicio!);
+    case "asignacion":
+      return tickets
+        .filter((t) => diasAsignacionDe(t) != null)
+        .sort((a, b) => diasAsignacionDe(b)! - diasAsignacionDe(a)!);
     case "satisfaccion":
       return tickets
         .filter((t) => t.satisfaccion != null)

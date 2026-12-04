@@ -71,4 +71,23 @@ describe("validarSolicitud", () => {
     const e = validarSolicitud({ ...BASE, areaEmpresa: "", descripcion: " ", sitioListo: false });
     expect(Object.keys(e)).toEqual(expect.arrayContaining(["areaEmpresa", "descripcion", "sitio"]));
   });
+
+  describe("firma de constancias", () => {
+    const CONSTANCIA: SolicitudCapturada = {
+      ...BASE, servicioId: "JUR-C075", sitioListo: false, requiereSitio: false, soloPdf: true,
+      requiereFormato: false, formatoListo: false, documentacionObligatoria: true, documentacionListos: 3,
+      requiereDatosContrato: false,
+    };
+
+    it("sin sitio y con PDF no tiene errores", () => {
+      expect(validarSolicitud(CONSTANCIA)).toEqual({});
+    });
+
+    it("sin PDF ni descripcion marca lo que falta", () => {
+      const e = validarSolicitud({ ...CONSTANCIA, descripcion: "", documentacionListos: 0 });
+      expect(e.documentacion).toBe("Falta subir al menos un documento PDF.");
+      expect(e.descripcion).toBeTruthy();
+      expect(e.sitio).toBeUndefined();
+    });
+  });
 });

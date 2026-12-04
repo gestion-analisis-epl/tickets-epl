@@ -16,7 +16,19 @@ export interface AsignacionResultado {
   esCambioEstatus: boolean;
 }
 
-// El SLA arranca en fechaAsignacion, no en fechaSolicitud; diasPipeline es aparte.
+// SLA de asignacion: maximo de dias habiles entre que se crea el ticket y se asigna por primera vez.
+export const SLA_ASIGNACION_DIAS = 1;
+
+// Usa el valor guardado en la primera asignacion. En tickets anteriores se calcula con las dos fechas
+// (si hubo reasignacion, fechaAsignacion es la ultima, asi que ahi es aproximado). null si aun no se asigna.
+export function diasAsignacionDe(t: Pick<Ticket, "fechaSolicitud" | "fechaAsignacion" | "diasAsignacion">): number | null {
+  if (t.diasAsignacion != null) return t.diasAsignacion;
+  if (!t.fechaAsignacion) return null;
+  return businessDaysBetween(new Date(t.fechaSolicitud), new Date(t.fechaAsignacion));
+}
+
+// Dos relojes: el de asignacion (fechaSolicitud -> primera asignacion, maximo SLA_ASIGNACION_DIAS) y el de
+// resolucion, que arranca en fechaAsignacion contra slaInterno; diasPipeline es aparte.
 export function calcularPatchAsignacion(
   current: Ticket,
   input: AsignacionInput,
@@ -37,6 +49,10 @@ export function calcularPatchAsignacion(
     const fechaAsignacion = ahora.toISOString();
     patch.fechaAsignacion = fechaAsignacion;
     patch.fechaCompromiso = addBusinessDays(ahora, current.slaInterno).toISOString();
+    // Solo la primera asignacion mide el SLA de asignacion; una reasignacion no lo vuelve a medir.
+    if (!current.fechaAsignacion) {
+      patch.diasAsignacion = businessDaysBetween(new Date(current.fechaSolicitud), ahora);
+    }
   }
 
   const historialEntry: HistorialEntry = { estatus: input.estatus, fecha: ahora.toISOString(), uid: actorUid };

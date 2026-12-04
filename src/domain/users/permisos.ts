@@ -18,7 +18,7 @@ export type Permiso = (typeof PERMISOS)[number];
 export type AjustesPermisos = Partial<Record<Permiso, boolean>>;
 
 export const ETIQUETA_PERMISO: Record<Permiso, string> = {
-  asignar_tickets: "Asignar o reasignar abogado",
+  asignar_tickets: "Asignar o reasignar responsable",
   eliminar_tickets: "Eliminar tickets",
   gestionar_usuarios: "Gestionar usuarios",
   editar_catalogo: "Editar catalogo y categorias",
@@ -31,7 +31,7 @@ const ADMIN_LIKE: Role[] = ["admin", "gerente_juridico"];
 
 // Lo que cada rol puede hacer sin ajustes (el comportamiento previo a los permisos granulares).
 export const PERMISOS_BASE: Record<Permiso, Role[]> = {
-  asignar_tickets: ADMIN_LIKE,
+  asignar_tickets: [...ADMIN_LIKE, "mesa_control"],
   eliminar_tickets: ["admin"],
   gestionar_usuarios: ADMIN_LIKE,
   editar_catalogo: ADMIN_LIKE,

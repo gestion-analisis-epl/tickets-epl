@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularPatchAsignacion } from "./asignacion-rules";
+import { calcularPatchAsignacion, SLA_ASIGNACION_DIAS } from "./asignacion-rules";
 import { addBusinessDays, businessDaysBetween } from "@/lib/business-days";
 import { buildTicket } from "@/test/ticket-fixture";
 import type { Estatus } from "@/types/ticket";
@@ -182,6 +182,42 @@ describe("calcularPatchAsignacion", () => {
     expect(conCambio.patch.historialEstatus).toEqual([
       { estatus: "Asignacion de responsable", fecha: ahora.toISOString(), uid: "actor-1" },
     ]);
+  });
+});
+
+describe("SLA de asignacion", () => {
+  const entrada = (abogadoAsignadoId: string | null) => ({
+    estatus: "Recepcion de solicitud" as Estatus,
+    abogadoAsignadoId,
+    notasCierre: null,
+  });
+
+  it("mide dias habiles de la creacion a la primera asignacion", () => {
+    const current = buildTicket({ fechaSolicitud: "2024-01-08T12:00:00.000Z", abogadoAsignadoId: null, fechaAsignacion: null }); // Lunes
+    const ahora = new Date("2024-01-09T12:00:00.000Z"); // Martes
+    const { patch } = calcularPatchAsignacion(current, entrada("ab1"), "actor-1", ahora);
+    expect(patch.diasAsignacion).toBe(businessDaysBetween(new Date(current.fechaSolicitud), ahora));
+    expect(patch.diasAsignacion).toBe(1);
+    expect(patch.diasAsignacion! <= SLA_ASIGNACION_DIAS).toBe(true);
+  });
+
+  it("asignar despues de 1 dia habil incumple", () => {
+    const current = buildTicket({ fechaSolicitud: "2024-01-08T12:00:00.000Z", abogadoAsignadoId: null, fechaAsignacion: null });
+    const { patch } = calcularPatchAsignacion(current, entrada("ab1"), "actor-1", new Date("2024-01-11T12:00:00.000Z"));
+    expect(patch.diasAsignacion).toBe(3);
+    expect(patch.diasAsignacion! > SLA_ASIGNACION_DIAS).toBe(true);
+  });
+
+  it("una reasignacion no vuelve a medir el SLA de asignacion", () => {
+    const current = buildTicket({ abogadoAsignadoId: "ab1", fechaAsignacion: "2024-01-09T12:00:00.000Z" });
+    const { patch } = calcularPatchAsignacion(current, entrada("ab2"), "actor-1", new Date("2024-01-20T12:00:00.000Z"));
+    expect(patch.diasAsignacion).toBeUndefined();
+  });
+
+  it("sin abogado no se mide", () => {
+    const current = buildTicket({ abogadoAsignadoId: null, fechaAsignacion: null });
+    const { patch } = calcularPatchAsignacion(current, entrada(null), "actor-1", new Date("2024-01-10T12:00:00.000Z"));
+    expect(patch.diasAsignacion).toBeUndefined();
   });
 });
 

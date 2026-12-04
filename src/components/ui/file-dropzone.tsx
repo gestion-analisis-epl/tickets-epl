@@ -5,6 +5,7 @@ import { UploadCloud, FileText, X, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatSize } from "@/lib/format-size";
 import { MAX_FILE_SIZE_BYTES } from "@/lib/storage";
+import { esPdf } from "@/domain/tickets/constancias-rules";
 
 export interface UploadingFile {
   id: string;
@@ -23,11 +24,20 @@ interface Props {
   onRemove: (id: string) => void;
   disabled?: boolean;
   multiple?: boolean;
+  // Solo PDF: lo demas se descarta antes de subirse (el aviso lo da quien usa el componente).
+  soloPdf?: boolean;
 }
 
-export function FileDropzone({ files, onFilesSelected, onRemove, disabled, multiple = true }: Props) {
+export function FileDropzone({ files, onFilesSelected, onRemove, disabled, multiple = true, soloPdf = false }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [descartados, setDescartados] = useState<string[]>([]);
+
+  function entregar(elegidos: File[]) {
+    const validos = soloPdf ? elegidos.filter((f) => esPdf(f.name, f.type)) : elegidos;
+    setDescartados(soloPdf ? elegidos.filter((f) => !esPdf(f.name, f.type)).map((f) => f.name) : []);
+    if (validos.length) onFilesSelected(multiple ? validos : [validos[0]]);
+  }
 
   return (
     <div className="space-y-3">
@@ -40,8 +50,7 @@ export function FileDropzone({ files, onFilesSelected, onRemove, disabled, multi
           setDragOver(false);
           if (disabled) return;
           if (e.dataTransfer.files.length) {
-            const dropped = Array.from(e.dataTransfer.files);
-            onFilesSelected(multiple ? dropped : [dropped[0]]);
+            entregar(Array.from(e.dataTransfer.files));
           }
         }}
         className={cn(
@@ -54,22 +63,29 @@ export function FileDropzone({ files, onFilesSelected, onRemove, disabled, multi
         <p className="text-sm">
           <span className="font-medium text-primary">Selecciona archivos</span> o arrastralos aqui
         </p>
-        <p className="text-xs text-muted">PDF, Word, Excel, imagenes... · Maximo {formatSize(MAX_FILE_SIZE_BYTES)} por archivo</p>
+        <p className="text-xs text-muted">{soloPdf ? "Solo archivos PDF" : "PDF, Word, Excel, imagenes..."} · Maximo {formatSize(MAX_FILE_SIZE_BYTES)} por archivo</p>
         <input
           ref={inputRef}
           type="file"
           multiple={multiple}
+          accept={soloPdf ? "application/pdf,.pdf" : undefined}
           disabled={disabled}
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length) {
-              const selected = Array.from(e.target.files);
-              onFilesSelected(multiple ? selected : [selected[0]]);
+              entregar(Array.from(e.target.files));
             }
             e.target.value = "";
           }}
         />
       </div>
+
+      {descartados.length > 0 && (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          Solo se aceptan archivos PDF. No se subió: {descartados.join(", ")}.
+        </p>
+      )}
 
       {files.length > 0 && (
         <ul className="space-y-1.5">

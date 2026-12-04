@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import type { Ticket } from "@/types/ticket";
 import { findAbogado } from "@/lib/data/abogados";
 import { ticketsParaKpi, type KpiKey } from "@/lib/dashboard-stats";
+import { SLA_ASIGNACION_DIAS, diasAsignacionDe } from "@/domain/tickets/asignacion-rules";
 
 const TITULOS: Record<KpiKey, { titulo: string; ayuda: string; vacio: string }> = {
   total: {
@@ -23,6 +24,11 @@ const TITULOS: Record<KpiKey, { titulo: string; ayuda: string; vacio: string }> 
     ayuda: "Tickets cerrados con SLA calculado. Los incumplidos aparecen primero.",
     vacio: "Aun no hay tickets cerrados con SLA calculado.",
   },
+  asignacion: {
+    titulo: "Cumplimiento de asignacion",
+    ayuda: `Tickets ya asignados. El maximo es ${SLA_ASIGNACION_DIAS} dia habil desde que se crea; los que tardaron mas aparecen primero.`,
+    vacio: "Aun no hay tickets asignados.",
+  },
   satisfaccion: {
     titulo: "Satisfaccion",
     ayuda: "Tickets calificados, de menor a mayor nota.",
@@ -37,6 +43,10 @@ function fecha(iso: string): string {
 function dato(kpi: KpiKey, t: Ticket): string | null {
   if (kpi === "sla" && t.nivelServicio != null) {
     return t.nivelServicio >= 0 ? `Cumplio (+${t.nivelServicio} d)` : `Incumplio (${t.nivelServicio} d)`;
+  }
+  const diasAsig = diasAsignacionDe(t);
+  if (kpi === "asignacion" && diasAsig != null) {
+    return diasAsig <= SLA_ASIGNACION_DIAS ? `Cumplio (${diasAsig} d)` : `Incumplio (${diasAsig} d)`;
   }
   if (kpi === "satisfaccion" && t.satisfaccion != null) return `Nota ${t.satisfaccion}/10`;
   return null;

@@ -149,6 +149,9 @@ export interface Ticket {
   diasHabilesTranscurridos: number | null;
   nivelServicio: number | null; // slaInterno - diasHabilesTranscurridos
   diasPipeline: number | null; // dias habiles fechaSolicitud→cierre, aparte del SLA
+  // SLA de asignacion: dias habiles fechaSolicitud→primera asignacion (cumple si <= SLA_ASIGNACION_DIAS).
+  // Ausente en tickets previos o aun sin asignar.
+  diasAsignacion?: number | null;
 
   // Ambar — llena Mesa de Control / abogado asignado
   estatus: Estatus;

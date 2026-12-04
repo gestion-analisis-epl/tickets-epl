@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { StatTile } from "@/components/dashboard/stat-tile";
@@ -28,7 +28,13 @@ export default function DashboardPage() {
   const { tickets, loading } = useTickets();
   const categorias = useCategoriasStore((s) => s.categorias);
   const [kpi, setKpi] = useState<KpiKey | null>(null);
-  const stats = computeDashboardStats(tickets, categorias.map((c) => c.nombre));
+  // Para ver, por ejemplo, la carga de Constancias de Capacitacion aparte de la de los abogados.
+  const [filtroCategoria, setFiltroCategoria] = useState("");
+  const ticketsVisibles = useMemo(
+    () => (filtroCategoria ? tickets.filter((t) => t.categoria === filtroCategoria) : tickets),
+    [tickets, filtroCategoria],
+  );
+  const stats = computeDashboardStats(ticketsVisibles, categorias.map((c) => c.nombre));
 
   // Comodidad de UI, igual que la redireccion de los roles de solo resumen en el layout.
   useEffect(() => {
@@ -44,13 +50,26 @@ export default function DashboardPage() {
         <p className="text-sm mt-1 text-muted">Carga de trabajo y cumplimiento de SLA del area Legal, al momento.</p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="dashboard-categoria" className="text-sm text-muted">Ver solo la categoría</label>
+        <select
+          id="dashboard-categoria"
+          value={filtroCategoria}
+          onChange={(e) => setFiltroCategoria(e.target.value)}
+          className="field w-auto min-w-56"
+        >
+          <option value="">Todas las categorías</option>
+          {categorias.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}{c.archivado ? " (archivada)" : ""}</option>)}
+        </select>
+      </div>
+
       {loading ? (
         <div className="flex items-center justify-center h-40">
           <Loader2 className="h-5 w-5 animate-spin text-muted" />
         </div>
       ) : (
       <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatTile label="Total de tickets" value={stats.total} onClick={() => setKpi("total")} active={kpi === "total"} />
         <StatTile label="Activos (no cerrados)" value={stats.activos} onClick={() => setKpi("activos")} active={kpi === "activos"} />
         <StatTile
@@ -61,13 +80,20 @@ export default function DashboardPage() {
           active={kpi === "sla"}
         />
         <StatTile
+          label="Cumplimiento de asignacion"
+          value={stats.cumplimientoAsignacion != null ? `${stats.cumplimientoAsignacion}%` : "—"}
+          status={slaStatus(stats.cumplimientoAsignacion)}
+          onClick={() => setKpi("asignacion")}
+          active={kpi === "asignacion"}
+        />
+        <StatTile
           label="Satisfaccion promedio"
           value={stats.satisfaccionPromedio != null ? `${stats.satisfaccionPromedio} / 10` : "—"}
           onClick={() => setKpi("satisfaccion")}
           active={kpi === "satisfaccion"}
         />
       </div>
-      <KpiDrawer kpi={kpi} tickets={tickets} onClose={() => setKpi(null)} />
+      <KpiDrawer kpi={kpi} tickets={ticketsVisibles} onClose={() => setKpi(null)} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="section-card p-6">
@@ -86,7 +112,7 @@ export default function DashboardPage() {
       </div>
 
       <section className="section-card p-6">
-        <h2 className="eyebrow mb-4">Carga por abogado</h2>
+        <h2 className="eyebrow mb-4">Carga por responsable</h2>
         {stats.porAbogado.length > 0 ? (
           <BarList items={stats.porAbogado.map((item) => ({ ...item, color: "hsl(var(--primary))" }))} />
         ) : (

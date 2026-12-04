@@ -23,6 +23,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
   const [panel, setPanel] = useState<Panel>(null);
   const [nombre, setNombre] = useState("");
   const [tono, setTono] = useState<BadgeTone>("gray");
+  const [correos, setCorreos] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
   function abrirCrear() {
     setNombre("");
     setTono("gray");
+    setCorreos("");
     setFormError(null);
     setInfoMsg(null);
     setPanel({ mode: "crear" });
@@ -46,6 +48,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
   function abrirEditar(c: CategoriaCatalogo) {
     setNombre(c.nombre);
     setTono(c.tono);
+    setCorreos((c.correosAutorizados ?? []).join("\n"));
     setFormError(null);
     setInfoMsg(null);
     setPanel({ mode: "editar", categoria: c });
@@ -57,11 +60,11 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
     setSaving(true);
     try {
       if (panel?.mode === "crear") {
-        await crearCategoria(nombre, tono);
+        await crearCategoria(nombre, tono, correos);
         setInfoMsg(`Categoria "${nombre.trim()}" creada.`);
       } else if (panel?.mode === "editar") {
-        await actualizarTonoCategoria(panel.categoria.id, tono, panel.categoria.version ?? 0);
-        setInfoMsg("Color guardado.");
+        await actualizarTonoCategoria(panel.categoria.id, tono, panel.categoria.version ?? 0, correos);
+        setInfoMsg("Cambios guardados.");
       }
       setPanel(null);
     } catch (err) {
@@ -142,6 +145,21 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
             </div>
           </div>
 
+          <div>
+            <label className="field-label">Quién puede pedirla (opcional)</label>
+            <textarea
+              value={correos}
+              onChange={(e) => setCorreos(e.target.value)}
+              rows={3}
+              placeholder={"nombre@grupoepl.com.mx\notra.persona@grupoepl.com.mx"}
+              className="w-full field resize-y"
+            />
+            <p className="text-xs text-muted mt-1.5">
+              Escribe un correo por renglón. Si lo dejas vacío, todos pueden pedirla. Si pones correos, solo esas personas la ven al crear un ticket
+              (Legal y administradores siempre la ven). Si la persona cambia, actualiza esta lista.
+            </p>
+          </div>
+
           {formError && <p role="alert" className="text-sm font-semibold text-danger">{formError}</p>}
 
           <div className="flex flex-wrap gap-3">
@@ -163,6 +181,11 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
           return (
             <div key={c.id} className={`flex items-center gap-1.5 rounded-full border border-border pl-3 pr-1 py-1 ${c.archivado ? "opacity-60" : ""}`}>
               <Badge tone={c.tono}>{c.nombre}</Badge>
+              {c.correosAutorizados && (
+                <span className="text-xs text-muted" title={`Solo la piden: ${c.correosAutorizados.join(", ")}`}>
+                  Restringida ({c.correosAutorizados.length})
+                </span>
+              )}
               <span className="text-xs text-muted" title="Servicios activos que usan esta categoria">{enUso}</span>
               {c.archivado ? (
                 <Button variant="outline" size="sm" onClick={() => handleArchivado(c, false)} disabled={procesandoId === c.id}>
@@ -180,7 +203,7 @@ export function CategoriasPanel({ servicios }: { servicios: CatalogoServicio[] }
                 </>
               ) : (
                 <>
-                  <Button variant="ghost" size="icon" onClick={() => abrirEditar(c)} title="Editar color">
+                  <Button variant="ghost" size="icon" onClick={() => abrirEditar(c)} title="Editar color y quién la puede pedir">
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button

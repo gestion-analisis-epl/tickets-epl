@@ -7,6 +7,7 @@ export const CAMPOS_PROCESO_PRE_CIERRE = [
   "historialEstatus",
   "abogadoAsignadoId",
   "fechaAsignacion",
+  "diasAsignacion",
   "fechaCompromiso",
   "notasCierre",
   "fechaCierre",

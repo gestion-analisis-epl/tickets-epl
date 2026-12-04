@@ -5,7 +5,7 @@ import {
 } from "./admin-config-server";
 import { sinMetadatos, type ActorAuditoria, type ContenidoAuditado } from "@/domain/admin/auditoria-rules";
 import { siguienteId } from "@/domain/catalogo/catalogo-rules";
-import { siguienteOrden, tonoValido } from "@/domain/catalogo/categoria-rules";
+import { normalizarCorreosAutorizados, siguienteOrden, tonoValido } from "@/domain/catalogo/categoria-rules";
 import { validarNombreLista } from "@/domain/catalogo/nombres-rules";
 import { validarServicio } from "@/domain/catalogo/servicio-rules";
 
@@ -58,24 +58,34 @@ export async function editarServicio(actor: ActorAuditoria, id: string, entrada:
   });
 }
 
-export async function crearCategoria(actor: ActorAuditoria, nombreEntrada: unknown, tonoEntrada: unknown) {
+export async function crearCategoria(actor: ActorAuditoria, nombreEntrada: unknown, tonoEntrada: unknown, correosEntrada?: unknown) {
   const existentes = await leerCategorias();
   const nombre = validarNombreLista(nombreEntrada, existentes.map((c) => c.nombre), "una categoria", true);
   if (!nombre.ok) throw new ApiAuthError(400, nombre.error);
   if (!tonoValido(tonoEntrada)) throw new ApiAuthError(400, "Elige un color de la lista.");
+  const correos = normalizarCorreosAutorizados(correosEntrada);
+  if (!correos.ok) throw new ApiAuthError(400, correos.error);
   const orden = siguienteOrden(existentes.map((c) => ({ id: c.nombre, nombre: c.nombre, tono: "gray", orden: c.orden })));
   await guardarRecurso({
-    coleccion: COLECCION_CATEGORIAS, id: nombre.nombre, actor, contenido: { nombre: nombre.nombre, tono: tonoEntrada, orden },
+    coleccion: COLECCION_CATEGORIAS, id: nombre.nombre, actor, contenido: { nombre: nombre.nombre, tono: tonoEntrada, orden, ...(correos.correos.length ? { correosAutorizados: correos.correos } : {}) },
     versionEsperada: 0, accion: "crear", existencia: "no-existe",
   });
   return { id: nombre.nombre };
 }
 
-export async function editarCategoria(actor: ActorAuditoria, id: string, tonoEntrada: unknown, version: number) {
+// `correosEntrada` ausente deja la lista como esta; una lista vacia quita la restriccion (la categoria la ve todo el mundo).
+export async function editarCategoria(actor: ActorAuditoria, id: string, tonoEntrada: unknown, version: number, correosEntrada?: unknown) {
   if (!tonoValido(tonoEntrada)) throw new ApiAuthError(400, "Elige un color de la lista.");
   const actual = await cargar(COLECCION_CATEGORIAS, id);
+  const base = { ...sinMetadatos(actual), tono: tonoEntrada };
+  if (correosEntrada !== undefined) {
+    const correos = normalizarCorreosAutorizados(correosEntrada);
+    if (!correos.ok) throw new ApiAuthError(400, correos.error);
+    delete (base as Record<string, unknown>).correosAutorizados;
+    if (correos.correos.length) (base as Record<string, unknown>).correosAutorizados = correos.correos;
+  }
   return guardarRecurso({
-    coleccion: COLECCION_CATEGORIAS, id, actor, contenido: { ...sinMetadatos(actual), tono: tonoEntrada },
+    coleccion: COLECCION_CATEGORIAS, id, actor, contenido: base,
     versionEsperada: version, existencia: "existe",
   });
 }

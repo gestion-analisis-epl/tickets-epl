@@ -25,7 +25,7 @@ const ROLE_LABEL: Record<Role, string> = {
   gerente_sitios: "Gerente de Sitios",
   mesa_control: "Mesa de Control",
   abogado: "Abogado",
-  gerente_juridico: "Gerente Juridico",
+  gerente_juridico: "Gerente de Legal",
   admin: "Admin",
   jefe_zona: "Jefe de Zona",
   sitios: "Sitios",

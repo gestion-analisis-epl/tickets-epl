@@ -5,6 +5,7 @@ describe("tienePermiso", () => {
   it("hereda del rol cuando no hay ajuste", () => {
     expect(tienePermiso({ role: "admin" }, "gestionar_usuarios")).toBe(true);
     expect(tienePermiso({ role: "abogado" }, "asignar_tickets")).toBe(false);
+    expect(tienePermiso({ role: "mesa_control" }, "asignar_tickets")).toBe(true);
   });
 
   it("un ajuste true concede y uno false quita", () => {

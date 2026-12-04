@@ -3,6 +3,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import type { TipoNotificacion } from "@/lib/notificaciones";
 import { combinarPorUid, filtrarDestinatarios } from "@/domain/notificaciones/preferencias-rules";
 import { gerentesQueSupervisan } from "@/domain/users/supervision-rules";
+import { esCategoriaConstancias, ASUNTO_CONSTANCIAS_FIRMADAS, mensajeConstanciasFirmadas } from "@/domain/tickets/constancias-rules";
 import { formatearFecha, renderEmailNotificacion, type DatosTicketEmail } from "@/domain/notificaciones/email-template";
 
 export const TIPO_LABEL: Record<TipoNotificacion, string> = {
@@ -180,15 +181,28 @@ async function cargarDatosTicket(ticketId: string): Promise<DatosTicketEmail> {
   }
 }
 
+// Cierre de una constancia de capacitacion: el solicitante recibe el aviso de que ya puede recogerlas en Legal.
+// Se arma aqui, con los datos del ticket, para no depender de lo que mande el cliente.
+async function avisoConstanciasFirmadas(ticketId: string, folio: string): Promise<{ asunto: string; mensaje: string } | null> {
+  const ticket = (await getAdminDb().collection("tickets").doc(ticketId).get()).data();
+  if (!ticket || !esCategoriaConstancias(ticket.categoria)) return null;
+  const nombre = String(ticket.solicitanteNombre ?? "").trim();
+  return {
+    asunto: `${ASUNTO_CONSTANCIAS_FIRMADAS} — Ticket ${folio}`,
+    mensaje: `Hola${nombre ? `, ${nombre}` : ""}: ${mensajeConstanciasFirmadas(folio, ticket.descripcion)}`,
+  };
+}
+
 function buildHtml(
   input: EnviarNotificacionEmailInput,
   ticket: DatosTicketEmail,
   verTicketUrl: string,
-  calificarUrl: string | null
+  calificarUrl: string | null,
+  mensaje: string = input.mensaje
 ): string {
   return renderEmailNotificacion({
     tipo: input.tipo,
-    mensaje: input.mensaje,
+    mensaje,
     folio: input.ticketFolio,
     verTicketUrl,
     calificarUrl,
@@ -236,11 +250,19 @@ async function enviarNotificacionEmailInterno(input: EnviarNotificacionEmailInpu
       return 0;
     }
 
+    const constancias = await avisoConstanciasFirmadas(input.ticketId, input.ticketFolio).catch(() => null);
+
     let total = 0;
     const envios: [Destino, string | null][] = [[legalAdmin, null], [solicitante, calificarUrl], [gerentesArea, null]];
     for (const [destino, linkCalificar] of envios) {
       if (!destino.emails.length) continue;
-      await enviarEmail({ to: destino.emails.join(", "), subject, html: buildHtml(input, datosTicket, verTicketUrl, linkCalificar) });
+      // Solo el solicitante recibe el texto de "pasa a recoger"; Legal y los gerentes reciben el cierre de siempre.
+      const alSolicitante = constancias && linkCalificar !== null;
+      await enviarEmail({
+        to: destino.emails.join(", "),
+        subject: alSolicitante ? constancias.asunto : subject,
+        html: buildHtml(input, datosTicket, verTicketUrl, linkCalificar, alSolicitante ? constancias.mensaje : undefined),
+      });
       total += destino.emails.length;
     }
     return total;
@@ -258,10 +280,15 @@ async function enviarNotificacionEmailInterno(input: EnviarNotificacionEmailInpu
     return 0;
   }
 
+  // Con destinatarios de prueba el cierre no se separa por persona: se manda el texto de constancias a todos.
+  const constancias = input.tipo === "cierre" && DESTINATARIOS_PRUEBA.length
+    ? await avisoConstanciasFirmadas(input.ticketId, input.ticketFolio).catch(() => null)
+    : null;
+
   await enviarEmail({
     to: destinatarios.join(", "),
-    subject,
-    html: buildHtml(input, datosTicket, verTicketUrl, calificarUrl),
+    subject: constancias?.asunto ?? subject,
+    html: buildHtml(input, datosTicket, verTicketUrl, calificarUrl, constancias?.mensaje),
   });
 
   return destinatarios.length;

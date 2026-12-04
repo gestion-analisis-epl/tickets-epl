@@ -17,6 +17,10 @@ export interface SolicitudCapturada {
   servicioId: string;
   descripcion: string;
   sitioListo: boolean;
+  // Por defecto el sitio es obligatorio; las constancias no tienen sitio.
+  requiereSitio?: boolean;
+  // Solo PDF: cambia el aviso cuando falta la documentacion.
+  soloPdf?: boolean;
   requiereFormato: boolean;
   formatoListo: boolean;
   documentacionObligatoria: boolean;
@@ -48,13 +52,13 @@ export function validarSolicitud(s: SolicitudCapturada): Record<string, string> 
   if (!s.areaEmpresa) errores.areaEmpresa = "Selecciona la empresa y el área que solicita.";
   if (!s.servicioId) errores.servicioId = "Selecciona el servicio que necesitas.";
   if (!s.descripcion.trim()) errores.descripcion = "Describe brevemente la solicitud.";
-  if (s.servicioId && !s.sitioListo) errores.sitio = "Selecciona el sitio (clave y alias).";
+  if (s.servicioId && s.requiereSitio !== false && !s.sitioListo) errores.sitio = "Selecciona el sitio (clave y alias).";
 
   if (s.requiereFormato) {
     if (!s.formatoListo) errores.formato = "Adjunta el formato de solicitud de arrendamiento (obligatorio para este servicio).";
   }
   if (s.documentacionObligatoria && s.documentacionListos < 1) {
-    errores.documentacion = "Adjunta la documentacion de soporte (al menos un archivo).";
+    errores.documentacion = s.soloPdf ? "Falta subir al menos un documento PDF." : "Adjunta la documentacion de soporte (al menos un archivo).";
   }
   for (const doc of s.documentosFaltantes) errores[doc.key] = `Adjunta: ${doc.label}.`;
 

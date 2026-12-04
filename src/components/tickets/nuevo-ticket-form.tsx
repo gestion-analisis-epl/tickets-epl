@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { CategoriaBadge } from "@/components/ui/badge";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
 import { useAuthStore } from "@/stores/auth";
+import { useCatalogoStore } from "@/stores/catalogo";
+import { useCategoriasStore } from "@/stores/categorias";
+import { serviciosDeCategoriasRestringidas } from "@/domain/catalogo/categoria-rules";
+import { exigePdf, pideSitio } from "@/domain/tickets/constancias-rules";
 import { ocultaSla } from "@/types/user";
 import { useAreas } from "@/hooks/use-areas";
 import { useCamposAdicionales } from "@/hooks/use-campos-adicionales";
@@ -73,7 +77,9 @@ const CLAVES_CONTRATO = ["domicilio", "altaArrendador", "periodoInicio", "period
 
 export function NuevoTicketForm() {
   const router = useRouter();
-  const { uid, nombre, role, roleReal } = useAuthStore();
+  const { uid, nombre, email, role, roleReal } = useAuthStore();
+  const todosServicios = useCatalogoStore((s) => s.servicios);
+  const todasCategorias = useCategoriasStore((s) => s.categorias);
   const sinSla = ocultaSla(role);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [contrato, setContratoState] = useState<ContratoCapturado>(EMPTY_CONTRATO);
@@ -106,6 +112,13 @@ export function NuevoTicketForm() {
     () => camposAplicables(definicionesCampos, servicioSeleccionado ? { id: servicioSeleccionado.id, categoria: servicioSeleccionado.categoria } : null),
     [definicionesCampos, servicioSeleccionado],
   );
+  // Ademas de los servicios de Arrendamientos: los de categorias restringidas por correo a las que este usuario pertenece.
+  const serviciosPermitidos = useMemo(
+    () => [...SERVICIOS_ARRENDAMIENTO_IDS, ...serviciosDeCategoriasRestringidas(todosServicios, todasCategorias, { email, role })],
+    [todosServicios, todasCategorias, email, role],
+  );
+  const requiereSitio = !form.servicioId || pideSitio(form.servicioId);
+  const soloPdf = exigePdf(form.servicioId);
   const filesUploading = files.some((f) => f.status === "uploading");
   const formatoUploading = formatoFiles.some((f) => f.status === "uploading" || f.status === "validando");
   const esAlta = usaFormularioAlta(form.servicioId);
@@ -277,9 +290,11 @@ export function NuevoTicketForm() {
       servicioId: form.servicioId,
       descripcion: form.descripcion,
       sitioListo: Boolean(sitio.clave && sitio.alias),
+      requiereSitio,
+      soloPdf,
       requiereFormato,
       formatoListo: formatoFiles.length === 1 && formatoFiles[0].status === "done",
-      documentacionObligatoria: requiereFormato && !requiereDocumentosIndividuales && !esAlta,
+      documentacionObligatoria: soloPdf || (requiereFormato && !requiereDocumentosIndividuales && !esAlta),
       documentosFaltantes: esAlta
         ? docsAlta.filter((d) => altaDocsFiles[d.key]?.[0]?.status !== "done")
         : requiereDocumentosIndividuales
@@ -389,7 +404,7 @@ export function NuevoTicketForm() {
           documentosArrendamiento,
           contratoArrendamiento,
           ...(altaArrendador ? { altaArrendador } : {}),
-          sitioArrendamiento: { clave: sitio.clave, alias: sitio.alias },
+          ...(requiereSitio ? { sitioArrendamiento: { clave: sitio.clave, alias: sitio.alias } } : {}),
         },
         archivos
       );
@@ -467,7 +482,7 @@ export function NuevoTicketForm() {
         <div className="space-y-5 min-w-0">
           <ResumenErrores secciones={avance} visible={intentado} />
 
-          <SeccionFormulario id="seccion-solicitud" numero={numero("seccion-solicitud")} titulo="¿Qué necesitas?" descripcion="Cuéntanos qué trámite pides y para qué sitio.">
+          <SeccionFormulario id="seccion-solicitud" numero={numero("seccion-solicitud")} titulo="¿Qué necesitas?" descripcion={requiereSitio ? "Cuéntanos qué trámite pides y para qué sitio." : "Cuéntanos qué trámite pides."}>
             <div className="space-y-6">
               <div className="grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-3">
                 <Campo id="solicitud-area" etiqueta="Empresa y área que solicita" error={errors.areaEmpresa}>
@@ -488,7 +503,7 @@ export function NuevoTicketForm() {
                   value={form.servicioId}
                   onChange={(v) => set("servicioId", v)}
                   error={errors.servicioId}
-                  soloIds={SERVICIOS_ARRENDAMIENTO_IDS}
+                  soloIds={serviciosPermitidos}
                 />
               </div>
 
@@ -500,7 +515,7 @@ export function NuevoTicketForm() {
                 </div>
               )}
 
-              {servicioSeleccionado && (
+              {servicioSeleccionado && requiereSitio && (
                 <div>
                   <p className="eyebrow mb-3">Sitio</p>
                   <SitioSelector value={sitio} onChange={setSitio} error={errors.sitio} />
@@ -543,7 +558,7 @@ export function NuevoTicketForm() {
             </SeccionFormulario>
           )}
 
-          <SeccionFormulario id="seccion-documentos" numero={numero("seccion-documentos")} titulo="Documentos" descripcion="Sube cada documento en su lugar. Puedes usar PDF o fotos claras.">
+          <SeccionFormulario id="seccion-documentos" numero={numero("seccion-documentos")} titulo="Documentos" descripcion={soloPdf ? "Sube las constancias en PDF." : "Sube cada documento en su lugar. Puedes usar PDF o fotos claras."}>
             <div className="space-y-4">
               {requiereFormato && (
                 <DocumentoSlot
@@ -592,15 +607,17 @@ export function NuevoTicketForm() {
               ))}
 
               <DocumentoSlot
-                titulo="Documentación adjunta"
-                obligatorio={requiereFormato && !requiereDocumentosIndividuales && !esAlta}
-                ayuda={requiereFormato && !requiereDocumentosIndividuales && !esAlta
+                titulo={soloPdf ? "Constancias a firmar" : "Documentación adjunta"}
+                obligatorio={soloPdf || (requiereFormato && !requiereDocumentosIndividuales && !esAlta)}
+                ayuda={soloPdf
+                  ? "Sube las constancias que necesitan firma, en PDF. Puedes subir varios archivos; se firman juntos."
+                  : requiereFormato && !requiereDocumentosIndividuales && !esAlta
                   ? `Adjunta aquí, en uno o varios archivos: ${DOCUMENTOS_REQUERIDOS_ARRENDAMIENTO.map((d) => d.label.toLowerCase()).join(", ")}.`
                   : "Cualquier otro archivo que ayude a entender tu solicitud."}
                 archivos={files}
                 error={errors.documentacion}
               >
-                <FileDropzone files={files} onFilesSelected={handleFilesSelected} onRemove={handleRemoveFile} />
+                <FileDropzone files={files} onFilesSelected={handleFilesSelected} onRemove={handleRemoveFile} soloPdf={soloPdf} />
               </DocumentoSlot>
             </div>
           </SeccionFormulario>
@@ -623,7 +640,7 @@ export function NuevoTicketForm() {
         resumen={[
           ["Servicio", servicioSeleccionado?.servicio ?? ""],
           ["Empresa y área", form.areaEmpresa],
-          ["Sitio", sitio.clave ? `${sitio.clave} · ${sitio.alias}` : ""],
+          ...(requiereSitio ? [["Sitio", sitio.clave ? `${sitio.clave} · ${sitio.alias}` : ""] as [string, string]] : []),
           ...armarCamposAdicionales(camposExtra, respuestas).map((r): [string, string] => [r.etiqueta, textoDeRespuesta(r)]),
           ["Archivos subidos", String(archivosSubidos)],
         ]}

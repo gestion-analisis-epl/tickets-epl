@@ -20,7 +20,7 @@ const ETIQUETA_ROL: Record<Role, string> = {
   gerente_sitios: "Solicitante",
   mesa_control: "Mesa de Control",
   abogado: "Abogado",
-  gerente_juridico: "Gerente Juridico",
+  gerente_juridico: "Gerente de Legal",
   admin: "Admin",
   jefe_zona: "Jefe de Zona",
   sitios: "Sitios", // nunca es autor (no participa); requerido por Record<Role, string>
