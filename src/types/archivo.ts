@@ -7,6 +7,7 @@ export const ORIGENES_ARCHIVO = [
   "documento_arrendamiento",
   "alta",
   "revision_legal",
+  "documentos_legal",
 ] as const;
 
 export type OrigenArchivo = (typeof ORIGENES_ARCHIVO)[number];

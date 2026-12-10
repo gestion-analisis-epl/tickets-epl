@@ -49,6 +49,16 @@ export const firestoreTicketNotifier: TicketNotifier = {
     ]);
   },
 
+  async documentosLegalSubidos({ ticketId, folio, solicitanteId, responsableNombre, cantidad }) {
+    const mensaje = cantidad === 1
+      ? `${responsableNombre} subio un documento a tu ticket ${folio}.`
+      : `${responsableNombre} subio ${cantidad} documentos a tu ticket ${folio}.`;
+    await Promise.all([
+      crearNotificacion({ ticketId, ticketFolio: folio, tipo: "documentos_legal", mensaje, paraUid: solicitanteId, paraRoles: null }),
+      enviarEmailNotificacion({ tipo: "documentos_legal", mensaje, ticketId, ticketFolio: folio }),
+    ]);
+  },
+
   async ticketCambioEstatus({ ticketId, folio, solicitanteId, estatus, tokenCalificacion }) {
     const tipo = estatus === "Cierre" ? "cierre" : "cambio_estatus";
     const mensaje = estatus === "Cierre" ? `Tu ticket ${folio} fue cerrado.` : `Tu ticket ${folio} cambio de estatus: ${estatus}.`;

@@ -31,6 +31,7 @@ function notifierFake(avisos: string[] = []): TicketNotifier {
     documentosSubidos: async (i) => { avisos.push(`docs:${i.abogadoId}`); },
     ticketCambioEstatus: async (i) => { avisos.push(i.estatus); },
     ticketAsignado: async () => {}, ticketReasignado: async () => {}, ticketCreado: async () => {},
+    documentosLegalSubidos: async (i) => { avisos.push(`legal:${i.solicitanteId}:${i.cantidad}`); },
   };
 }
 
@@ -449,5 +450,38 @@ describe("edicion retroactiva de un ticket de Alta anterior", () => {
   it("un ticket anterior en Cierre sin datos de alta no se bloquea al reabrirse ni al volver a Cierre", async () => {
     const { service } = montar(anterior());
     await expect(service.updateTicketAsignacion("t1", actor, input("Cierre"))).resolves.toBeUndefined();
+  });
+});
+
+describe("updateTicketDocumentosLegal", () => {
+  const url = (n: string) => `https://firebasestorage.googleapis.com/v0/b/b/o/tickets%2Ft1%2F1_${n}?alt=media&token=x`;
+  const responsable: ActorHistorial = { uid: "u9", nombre: "Karina", rol: "abogado", abogadoId: "ab1" };
+  const otroAbogado: ActorHistorial = { uid: "u8", nombre: "Otro", rol: "abogado", abogadoId: "ab2" };
+
+  it("el responsable sube documentos en Pre-Cierre y el solicitante recibe aviso", async () => {
+    const t = buildTicket({ id: "t1", solicitanteId: "sol1", estatus: "Pre-Cierre", abogadoAsignadoId: "ab1" });
+    const { service, lotes, avisos } = montar(t);
+    await service.updateTicketDocumentosLegal("t1", responsable, [url("Constancia.pdf")]);
+    expect(lotes[0].patch).toEqual({ documentosLegal: [url("Constancia.pdf")] });
+    expect(avisos).toEqual(["legal:sol1:1"]);
+  });
+
+  it("tambien se pueden subir despues del Cierre", async () => {
+    const t = buildTicket({ id: "t1", estatus: "Cierre", abogadoAsignadoId: "ab1" });
+    const { service } = montar(t);
+    await expect(service.updateTicketDocumentosLegal("t1", actor, [url("Firmada.pdf")])).resolves.toBeUndefined();
+    expect(t.documentosLegal).toEqual([url("Firmada.pdf")]);
+  });
+
+  it("quitar un archivo no avisa al solicitante", async () => {
+    const t = buildTicket({ id: "t1", abogadoAsignadoId: "ab1", documentosLegal: [url("A.pdf")] });
+    const { service, avisos } = montar(t);
+    await service.updateTicketDocumentosLegal("t1", responsable, []);
+    expect(avisos).toEqual([]);
+  });
+
+  it("un abogado que no es el responsable no puede subir", async () => {
+    const { service } = montar(buildTicket({ id: "t1", abogadoAsignadoId: "ab1" }));
+    await expect(service.updateTicketDocumentosLegal("t1", otroAbogado, [url("A.pdf")])).rejects.toThrow(/responsable asignado/i);
   });
 });

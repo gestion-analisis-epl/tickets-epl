@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Pencil, Trash2 } from "lucide-react";
+import { FileText, Loader2, Pencil, Trash2 } from "lucide-react";
+import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
+import { esUrlStorageSegura } from "@/lib/storage-ruta";
+import { nombreDeUrl } from "@/domain/documentos/nombre-url";
 import { useAuthStore } from "@/stores/auth";
 import { useComentarios } from "@/hooks/use-comentarios";
 import { comentar, editarComentario, eliminarComentario } from "@/lib/conversacion";
 import { actorDesdeSesion } from "@/domain/tickets/historial-rules";
-import { MAX_TEXTO_COMENTARIO, puedeEditarComentario, validarTextoComentario } from "@/domain/tickets/conversacion-rules";
+import { MAX_ADJUNTOS_COMENTARIO, MAX_TEXTO_COMENTARIO, puedeEditarComentario, validarTextoComentario } from "@/domain/tickets/conversacion-rules";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatFecha } from "@/lib/format-fecha";
@@ -27,7 +30,17 @@ const ETIQUETA_ROL: Record<Role, string> = {
 };
 
 // El texto de los comentarios se pinta siempre como texto de React (nunca como HTML).
-export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; escribible: boolean }) {
+// `adjuntos`: solo para quien tiene una seccion de documentos donde guardar el archivo (el responsable de Legal y el
+// solicitante dueno). Sin el, el chat es solo texto.
+export interface AdjuntosChat {
+  subir: (basePath: string, file: File, onProgress?: (pct: number) => void) => Promise<{ url: string; path: string }>;
+  borrar: (path: string) => Promise<void>;
+  // Guarda los archivos tambien en la seccion de documentos del ticket.
+  guardarEnSeccion: (urls: string[]) => Promise<void>;
+  seccion: string;
+}
+
+export function ConversacionPanel({ ticketId, escribible, adjuntos }: { ticketId: string; escribible: boolean; adjuntos?: AdjuntosChat }) {
   const uid = useAuthStore((s) => s.uid);
   const nombre = useAuthStore((s) => s.nombre);
   const role = useAuthStore((s) => s.role);
@@ -35,6 +48,7 @@ export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; 
   const { comentarios, loading, error } = useComentarios(ticketId);
 
   const [texto, setTexto] = useState("");
+  const [archivos, setArchivos] = useState<UploadingFile[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -43,9 +57,40 @@ export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; 
   const [ocupadoId, setOcupadoId] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
+  const listos = archivos.filter((f) => f.status === "done" && f.url);
+  const subiendoArchivos = archivos.some((f) => f.status === "uploading");
+
+  function alSeleccionarArchivos(seleccion: File[]) {
+    if (!adjuntos) return;
+    const cupo = MAX_ADJUNTOS_COMENTARIO - archivos.length;
+    if (seleccion.length > cupo) setErrorEnvio(`Puedes adjuntar hasta ${MAX_ADJUNTOS_COMENTARIO} archivos por mensaje.`);
+    const aceptados = seleccion.slice(0, Math.max(cupo, 0));
+    if (aceptados.length === 0) return;
+    if (seleccion.length <= cupo) setErrorEnvio(null);
+
+    const entradas: UploadingFile[] = aceptados.map((f) => ({ id: crypto.randomUUID(), name: f.name, size: f.size, progress: 0, status: "uploading" }));
+    setArchivos((prev) => [...prev, ...entradas]);
+    aceptados.forEach((file, i) => {
+      const id = entradas[i].id;
+      adjuntos
+        .subir(`tickets/${ticketId}`, file, (pct) => setArchivos((prev) => prev.map((f) => (f.id === id ? { ...f, progress: pct } : f))))
+        .then(({ url, path }) => setArchivos((prev) => prev.map((f) => (f.id === id ? { ...f, status: "done", progress: 100, url, path } : f))))
+        .catch((err) => setArchivos((prev) => prev.map((f) => (f.id === id ? { ...f, status: "error", error: err?.message } : f))));
+    });
+  }
+
+  async function quitarArchivo(id: string) {
+    const objetivo = archivos.find((f) => f.id === id);
+    setArchivos((prev) => prev.filter((f) => f.id !== id));
+    if (objetivo?.status === "done" && objetivo.path) await adjuntos?.borrar(objetivo.path).catch(() => {});
+  }
+
   async function enviar() {
     if (!actor) return;
-    const validado = validarTextoComentario(texto);
+    const urls = listos.map((f) => f.url!);
+    // Un mensaje solo con archivos lleva un texto minimo: el comentario siempre exige texto.
+    const base = texto.trim() || (urls.length > 0 ? (urls.length === 1 ? "Adjunto un documento." : "Adjunto documentos.") : "");
+    const validado = validarTextoComentario(base);
     if (!validado.ok) {
       setErrorEnvio(validado.error);
       return;
@@ -53,9 +98,13 @@ export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; 
     setEnviando(true);
     setErrorEnvio(null);
     try {
-      await comentar(ticketId, actor, validado.texto);
+      // Primero a la seccion de documentos: si el mensaje fallara, el archivo no queda perdido.
+      if (urls.length > 0 && adjuntos) await adjuntos.guardarEnSeccion(urls);
+      await comentar(ticketId, actor, validado.texto, urls);
       setTexto("");
-    } catch {
+      setArchivos([]);
+    } catch (e) {
+      console.error("[conversacion] no se pudo enviar el comentario", e);
       setErrorEnvio("No se pudo enviar el comentario. Intenta de nuevo.");
     } finally {
       setEnviando(false);
@@ -160,7 +209,25 @@ export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; 
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1 text-sm whitespace-pre-wrap break-words">{c.texto}</p>
+                  <>
+                    <p className="mt-1 text-sm whitespace-pre-wrap break-words">{c.texto}</p>
+                    {(c.adjuntos?.length ?? 0) > 0 && (
+                      <ul className="mt-2 space-y-1">
+                        {c.adjuntos!.map((url) => (
+                          <li key={url}>
+                            {esUrlStorageSegura(url) ? (
+                              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+                                <FileText className="h-3.5 w-3.5" />
+                                {nombreDeUrl(url) || "Documento"}
+                              </a>
+                            ) : (
+                              <span className="text-sm text-muted">{nombreDeUrl(url) || "Documento"} (enlace no válido)</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
                 )}
 
                 {propio && !editando && (
@@ -207,9 +274,16 @@ export function ConversacionPanel({ ticketId, escribible }: { ticketId: string; 
             placeholder="Observaciones sobre el ticket o el contrato..."
             className="field w-full resize-y"
           />
+          {adjuntos && (
+            <div>
+              <label className="field-label">Adjuntar archivos (opcional)</label>
+              <FileDropzone files={archivos} onFilesSelected={alSeleccionarArchivos} onRemove={quitarArchivo} />
+              <p className="mt-1 text-xs text-muted">Los archivos también se guardan en {adjuntos.seccion}.</p>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted tabular-nums">{texto.length} / {MAX_TEXTO_COMENTARIO}</span>
-            <Button onClick={enviar} disabled={enviando || !texto.trim()}>
+            <Button onClick={enviar} disabled={enviando || subiendoArchivos || (!texto.trim() && listos.length === 0)}>
               {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
               Comentar
             </Button>

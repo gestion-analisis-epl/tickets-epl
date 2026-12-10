@@ -52,6 +52,7 @@ function montar(ticket: Ticket, opts: { historialRoto?: boolean } = {}) {
   const notifier: TicketNotifier = {
     ticketCambioEstatus: async () => {}, ticketAsignado: async () => {}, ticketReasignado: async () => {}, ticketCreado: async () => {},
     documentosSubidos: async () => {},
+    documentosLegalSubidos: async () => {},
   };
   const catalogo: CatalogoLookup = {
     findServicio: (id: string) =>

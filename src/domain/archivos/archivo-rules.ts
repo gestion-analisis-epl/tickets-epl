@@ -10,6 +10,7 @@ export const ETIQUETA_ORIGEN_ARCHIVO: Record<OrigenArchivo, string> = {
   documento_arrendamiento: "Documento de arrendamiento",
   alta: "Documento de alta de arrendador",
   revision_legal: "Anexo de la revisión legal",
+  documentos_legal: "Documento del área Legal",
 };
 
 // Campos de RevisionLegal que guardan la URL de un archivo (ver types/ticket.ts).

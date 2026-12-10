@@ -18,6 +18,7 @@ export const CAMPOS_PROCESO_PRE_CIERRE = [
   "conversacionAbiertaEn",
   "excluidoDelPipeline",
   "resumenContrato",
+  "documentosLegal",
 ] as const;
 
 // Sincronizar con la regla del solicitante dueno en firestore.rules (tickets, allow update).

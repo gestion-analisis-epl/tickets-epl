@@ -123,6 +123,8 @@ export interface Ticket {
   servicioId: string; // referencia a CatalogoServicio.id
   descripcion: string;
   documentacion: string[]; // URLs de Storage
+  // Documentos que sube el area Legal para que el solicitante los descargue (en cualquier etapa, tambien tras el Cierre).
+  documentosLegal?: string[];
   // Respuestas a los campos adicionales del formulario (Configuracion > Campos del formulario). Ausente en tickets previos.
   camposAdicionales?: RespuestaCampoAdicional[];
   etiquetasDocumentos?: EtiquetaDocumento[]; // la escribe el servidor (IA o edicion manual de Legal)

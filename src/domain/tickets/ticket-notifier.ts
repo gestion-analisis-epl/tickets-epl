@@ -6,6 +6,8 @@ export interface TicketNotifier {
   ticketReasignado(info: { ticketId: string; folio: string; abogadoId: string; solicitanteId: string }): Promise<void>;
   // El solicitante subio documentos nuevos a un ticket que ya tiene responsable.
   documentosSubidos(info: { ticketId: string; folio: string; abogadoId: string; solicitanteNombre: string }): Promise<void>;
+  // El area Legal subio documentos para el solicitante.
+  documentosLegalSubidos(info: { ticketId: string; folio: string; solicitanteId: string; responsableNombre: string; cantidad: number }): Promise<void>;
   ticketCambioEstatus(info: {
     ticketId: string;
     folio: string;

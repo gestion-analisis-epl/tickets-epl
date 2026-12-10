@@ -103,3 +103,26 @@ describe("editar y eliminar", () => {
     expect(lotes).toEqual([]);
   });
 });
+
+describe("comentar con adjuntos", () => {
+  const url = (n: string) => `https://firebasestorage.googleapis.com/v0/b/b/o/tickets%2Ft1%2F1_${n}?alt=media&token=x`;
+
+  it("guarda los adjuntos en el comentario", async () => {
+    const { service, creados } = montar();
+    await service.comentar("t1", autor, "Va la constancia", [url("A.pdf"), url("B.pdf")]);
+    expect(creados[0].adjuntos).toEqual([url("A.pdf"), url("B.pdf")]);
+  });
+
+  it("sin adjuntos no escribe el campo", async () => {
+    const { service, creados } = montar();
+    await service.comentar("t1", autor, "Hola");
+    expect("adjuntos" in creados[0]).toBe(false);
+  });
+
+  it("rechaza mas de 5 archivos por mensaje sin guardar", async () => {
+    const { service, creados } = montar();
+    const seis = ["1", "2", "3", "4", "5", "6"].map((n) => url(`${n}.pdf`));
+    await expect(service.comentar("t1", autor, "Muchos", seis)).rejects.toBeInstanceOf(ComentarioInvalidoError);
+    expect(creados).toEqual([]);
+  });
+});

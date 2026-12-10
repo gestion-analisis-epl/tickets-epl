@@ -5,7 +5,7 @@ export type TipoNotificacion =
   | "creacion_solicitante" | "asignacion_solicitante"
   | "reasignacion" | "reasignacion_solicitante" | "pre_cierre"
   | "comentario_ticket" | "cambios_solicitados"
-  | "documentos_corregidos";
+  | "documentos_corregidos" | "documentos_legal";
 
 export interface Notificacion {
   id: string;

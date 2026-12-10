@@ -43,6 +43,7 @@ export const ACENTO_POR_TIPO: Record<TipoNotificacion, string> = {
   comentario_ticket: AZUL,
   cambios_solicitados: AMBAR,
   documentos_corregidos: AZUL,
+  documentos_legal: AZUL,
 };
 
 const ETIQUETA_POR_TIPO: Record<TipoNotificacion, string> = {
@@ -58,6 +59,7 @@ const ETIQUETA_POR_TIPO: Record<TipoNotificacion, string> = {
   comentario_ticket: "Nuevo comentario",
   cambios_solicitados: "Cambios solicitados",
   documentos_corregidos: "Documentos nuevos del solicitante",
+  documentos_legal: "Documentos del área Legal",
 };
 
 const ETIQUETA_CAMPO: Record<CampoTicket, string> = {
@@ -87,6 +89,7 @@ const CAMPOS_POR_TIPO: Record<TipoNotificacion, CampoTicket[]> = {
   comentario_ticket: ["sitio", "solicitante"],
   cambios_solicitados: ["estatus", "sitio", "abogado"],
   documentos_corregidos: ["solicitante", "servicio", "estatus"],
+  documentos_legal: ["servicio", "estatus", "abogado"],
 };
 
 // Texto sobre el acento: el ambar es claro, necesita texto oscuro (mismo criterio que --warning-foreground).

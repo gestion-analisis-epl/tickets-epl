@@ -6,7 +6,7 @@ import type { TipoNotificacion } from "./notificacion";
 // El cierre del solicitante no se ofrece: lleva el link de calificacion.
 const SOLICITANTE: TipoNotificacion[] = [
   "creacion_solicitante", "asignacion_solicitante", "reasignacion_solicitante", "cambio_estatus",
-  "comentario_ticket", "cambios_solicitados",
+  "comentario_ticket", "cambios_solicitados", "documentos_legal",
 ];
 
 // Avisos de la conversacion de Pre-Cierre: el abogado asignado se identifica por abogadoId (puede tener
@@ -38,6 +38,7 @@ export const ETIQUETA_CORREO: Record<TipoNotificacion, string> = {
   comentario_ticket: "Comentario en la conversacion de un ticket",
   cambios_solicitados: "Cambios solicitados por el jefe de zona",
   documentos_corregidos: "El solicitante subio documentos a un ticket que tienes asignado",
+  documentos_legal: "Legal subio documentos para ti en tu ticket",
 };
 
 export function tiposCorreoEditables(role: Role): TipoNotificacion[] {

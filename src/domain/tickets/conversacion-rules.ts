@@ -4,6 +4,8 @@ import type { NuevoComentario } from "@/types/comentario";
 
 // Sincronizar con textoComentarioValido() en firestore.rules.
 export const MAX_TEXTO_COMENTARIO = 4000;
+// Sincronizar con la regla de create de comentarios en firestore.rules.
+export const MAX_ADJUNTOS_COMENTARIO = 5;
 
 export type ResultadoTexto = { ok: true; texto: string } | { ok: false; error: string };
 

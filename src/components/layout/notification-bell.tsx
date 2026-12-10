@@ -23,6 +23,7 @@ const TIPO_LABEL: Record<TipoNotificacion, string> = {
   comentario_ticket: "Comentario",
   cambios_solicitados: "Cambios solicitados",
   documentos_corregidos: "Documentos nuevos",
+  documentos_legal: "Documentos de Legal",
 };
 
 const TIPO_ICON: Record<TipoNotificacion, React.ElementType> = {
@@ -38,6 +39,7 @@ const TIPO_ICON: Record<TipoNotificacion, React.ElementType> = {
   comentario_ticket: MessageSquare,
   cambios_solicitados: RotateCcw,
   documentos_corregidos: FileUp,
+  documentos_legal: FileUp,
 };
 
 const TIPO_TONE: Record<TipoNotificacion, string> = {
@@ -53,6 +55,7 @@ const TIPO_TONE: Record<TipoNotificacion, string> = {
   comentario_ticket: "text-blue-600 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20",
   cambios_solicitados: "text-amber-600 bg-amber-50 border-amber-100 dark:text-amber-300 dark:bg-amber-500/10 dark:border-amber-500/20",
   documentos_corregidos: "text-blue-600 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20",
+  documentos_legal: "text-blue-600 bg-blue-50 border-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:border-blue-500/20",
 };
 
 // Panel tipo navbar (absolute, sin portal) — a diferencia de un menu dentro

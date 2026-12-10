@@ -19,6 +19,7 @@ export const TIPO_LABEL: Record<TipoNotificacion, string> = {
   comentario_ticket: "Nuevo comentario",
   cambios_solicitados: "Cambios solicitados",
   documentos_corregidos: "Documentos nuevos del solicitante",
+  documentos_legal: "Documentos del area Legal",
 };
 
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";

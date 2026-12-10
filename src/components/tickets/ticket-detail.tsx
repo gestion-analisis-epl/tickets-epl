@@ -21,7 +21,7 @@ import { puedeEditarAltaRetroactiva, puedeEditarRevisionLegal, RevisionLegalInco
 import { AltaRetroactivaForm } from "./alta-retroactiva-form";
 import { MapaDelTicket } from "./mapa-ticket";
 import { DOCUMENTOS_ALTA } from "@/domain/tickets/alta-arrendador-rules";
-import { ConversacionPanel } from "./conversacion-panel";
+import { ConversacionPanel, type AdjuntosChat } from "./conversacion-panel";
 import { esParticipante, hiloEscribible, hiloVisible } from "@/domain/tickets/conversacion-rules";
 import { DosColumnas } from "@/components/layout/dos-columnas";
 import { ServicioSelector } from "./servicio-selector";
@@ -65,6 +65,8 @@ import { etiquetaDeAdjunto, nombreParaZip } from "@/domain/documentos/etiquetas-
 import { nombreDeUrl } from "@/domain/documentos/nombre-url";
 import { puedeEditarEtiquetas } from "@/domain/documentos/etiquetas-permisos";
 import { EditarEtiquetaAdjunto } from "./editar-etiqueta-adjunto";
+import { DocumentosLegalCard } from "./documentos-legal-card";
+import { documentosLegalDe, puedeSubirDocumentosLegal } from "@/domain/tickets/documentos-legal-rules";
 
 function nombreArchivo(url: string): string {
   try {
@@ -117,7 +119,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     () => (ejemplo ? crearServicioEjemplo(ejemplo, { findServicio }, setTicketEjemplo) : ticketsApi),
     [ejemplo]
   );
-  const { updateTicketAsignacion, updateTicketSolicitud, updateTicketDocumentos, updateTicketSitio, updateTicketContrato, updateTicketRevisionLegal, updateTicketAltaRetroactiva, submitSatisfaccion, deleteTicket } = api;
+  const { updateTicketAsignacion, updateTicketSolicitud, updateTicketDocumentos, updateTicketDocumentosLegal, updateTicketSitio, updateTicketContrato, updateTicketRevisionLegal, updateTicketAltaRetroactiva, submitSatisfaccion, deleteTicket } = api;
   const uploadTicketFile = modoEjemplo ? subirArchivoEjemplo : storageApi.uploadTicketFile;
   const deleteTicketDocument = modoEjemplo ? async (_: string) => {} : storageApi.deleteTicketDocument;
   const deleteTicketDocumentByUrl = modoEjemplo ? async (_: string) => {} : storageApi.deleteTicketDocumentByUrl;
@@ -219,10 +221,32 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
   // Sin repetidos: en un ticket anterior los documentos viejos pueden reaparecer con su nombre nuevo.
   const todaLaDocumentacion = Array.from(new Set([
     ...ticket.documentacion,
+    ...(ticket.documentosLegal ?? []),
     ...(ticket.formatoArrendamientoUrl ? [ticket.formatoArrendamientoUrl] : []),
     ...(ticket.documentosArrendamiento ? Object.values(ticket.documentosArrendamiento).filter((u): u is string => !!u) : []),
     ...(ticket.altaArrendador ? Object.values(ticket.altaArrendador.documentos).filter((u): u is string => !!u) : []),
   ]));
+
+  // Documentos que Legal deja para el solicitante: se suben en cualquier etapa, tambien en Pre-Cierre y tras el Cierre.
+  const puedeSubirDocsLegal = !modoEjemplo && puedeSubirDocumentosLegal({ role, abogadoId }, tp);
+  const docsLegal = documentosLegalDe(ticket);
+  // Archivos del chat: tambien se guardan en la seccion que le corresponde a quien los sube. Quien no tiene una
+  // (otros participantes) escribe solo texto.
+  const adjuntosChat: AdjuntosChat | undefined = actor && (puedeSubirDocsLegal || esDueno)
+    ? {
+        subir: uploadTicketFile,
+        borrar: deleteTicketDocument,
+        seccion: puedeSubirDocsLegal ? "Documentos del área Legal" : "tu documentación adjunta",
+        guardarEnSeccion: async (urls) => {
+          // Sin repetidos: si el mensaje falla y se reintenta, el archivo no se duplica en la seccion.
+          if (puedeSubirDocsLegal) {
+            await updateTicketDocumentosLegal(id, { ...actor, rol: roleReal }, Array.from(new Set([...docsLegal, ...urls])), { avisar: false });
+          } else {
+            await updateTicketDocumentos(id, { ...actor, rol: roleReal }, Array.from(new Set([...ticket.documentacion, ...urls])));
+          }
+        },
+      }
+    : undefined;
 
   const esArrendamiento = SERVICIOS_ARRENDAMIENTO_IDS.includes(ticket.servicioId);
   const sitioCompleto = !!(sitioForm.clave && sitioForm.alias);
@@ -886,6 +910,21 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
         )}
       </section>
 
+      {(docsLegal.length > 0 || puedeSubirDocsLegal) && (
+        <DocumentosLegalCard
+          ticketId={id}
+          documentos={docsLegal}
+          editable={puedeSubirDocsLegal}
+          registros={registrosArchivos}
+          subir={uploadTicketFile}
+          borrarPorUrl={deleteTicketDocumentByUrl}
+          onGuardar={async (docs) => {
+            if (!actor) throw new Error("Tu sesión no está disponible. Recarga la página.");
+            await updateTicketDocumentosLegal(id, { ...actor, rol: roleReal }, docs);
+          }}
+        />
+      )}
+
       {puedeEditarAlta && (
         <section className="section-card p-6 space-y-4">
           <h2 className="eyebrow">Datos de alta de arrendador</h2>
@@ -1016,7 +1055,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
         )}
       </section>
 
-      {verConversacion && <ConversacionPanel ticketId={ticket.id} escribible={hiloEscribible(ticket)} />}
+      {verConversacion && <ConversacionPanel ticketId={ticket.id} escribible={hiloEscribible(ticket)} adjuntos={adjuntosChat} />}
       {/* Calificacion — solo el dueno, solo si ya cerro y no ha calificado */}
       {puedeCalificar && (
         <section className="section-card p-6 space-y-3">

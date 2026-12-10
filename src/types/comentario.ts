@@ -12,6 +12,8 @@ export interface NuevoComentario {
   creadoEn: string; // ISO
   editadoEn?: string; // ISO
   eliminado: boolean;
+  // URLs de Storage de los archivos adjuntos (hasta MAX_ADJUNTOS_COMENTARIO). Se escriben solo al crear el comentario.
+  adjuntos?: string[];
   // Solo lo escribe el servidor (Admin SDK) al mandar los avisos: evita avisos repetidos.
   avisoEnviado?: boolean;
 }

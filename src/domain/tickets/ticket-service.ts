@@ -29,6 +29,7 @@ import { calcularPatchSitio } from "./sitio-rules";
 import { calcularPatchContrato, type ContratoEdicionInput } from "./contrato-edicion-rules";
 import type { ActorHistorial } from "@/types/historial";
 import { bloqueadoPorPreCierre, documentosEditablesPorDueno, MENSAJE_BLOQUEO_PRE_CIERRE, solicitudEditable } from "./etapa-permisos-rules";
+import { documentosLegalDe, puedeSubirDocumentosLegal } from "./documentos-legal-rules";
 import { requiereDatosContrato } from "./contrato-edicion-rules";
 import { conVisibilidad, entradaContrato, entradaExclusion, entradaSitio, entradasAsignacion, entradasSolicitud } from "./historial-rules";
 
@@ -220,6 +221,32 @@ export function createTicketService(
     await avisarDocumentosNuevos(current, documentacion, actor);
   }
 
+  // Documentos del area Legal para el solicitante: se pueden subir o quitar en cualquier etapa, tambien tras el Cierre.
+  async function updateTicketDocumentosLegal(
+    id: string,
+    actor: ActorHistorial,
+    documentosLegal: string[],
+    opciones: { avisar?: boolean } = {}
+  ): Promise<void> {
+    const current = await repo.getById(id);
+    if (!current) throw new Error("Ticket no encontrado.");
+    if (!puedeSubirDocumentosLegal({ role: actor.rol, abogadoId: actor.abogadoId }, current)) {
+      throw new Error("Solo el responsable asignado o la Gerencia pueden subir documentos del area Legal.");
+    }
+
+    const antes = documentosLegalDe(current);
+    const registros = registrosPorCambioDeUrls(antes, documentosLegal, "documentos_legal", actor, new Date());
+    await repo.updateConHistorial(id, { documentosLegal }, registros.map(entradaArchivo), registros);
+
+    const nuevos = documentosLegal.filter((url) => !antes.includes(url)).length;
+    if (nuevos === 0 || actor.uid === current.solicitanteId || opciones.avisar === false) return;
+    await notifier
+      .documentosLegalSubidos({
+        ticketId: current.id, folio: current.folio, solicitanteId: current.solicitanteId, responsableNombre: actor.nombre, cantidad: nuevos,
+      })
+      .catch((err) => console.error("Aviso de documentos de Legal fallo:", err instanceof Error ? err.message : "error desconocido"));
+  }
+
   async function updateTicketSitio(id: string, actor: ActorHistorial, sitio: SitioArrendamiento): Promise<void> {
     const current = await repo.getById(id);
     if (!current) throw new Error("Ticket no encontrado.");
@@ -394,6 +421,7 @@ export function createTicketService(
     reenviarNotificacionReasignacion,
     updateTicketSolicitud,
     updateTicketDocumentos,
+    updateTicketDocumentosLegal,
     updateTicketSitio,
     updateTicketContrato,
     updateTicketResumenManual,

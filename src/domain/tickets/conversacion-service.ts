@@ -1,7 +1,7 @@
 import type { Comentario } from "@/types/comentario";
 import type { ActorHistorial } from "@/types/historial";
 import type { AvisosConversacion, ComentarioRepository } from "./comentario-repository";
-import { puedeEditarComentario, validarTextoComentario } from "./conversacion-rules";
+import { MAX_ADJUNTOS_COMENTARIO, puedeEditarComentario, validarTextoComentario } from "./conversacion-rules";
 import { entradaComentarioEditado, entradaComentarioEliminado } from "./historial-rules";
 
 export class ComentarioInvalidoError extends Error {}
@@ -12,9 +12,13 @@ export function createConversacionService(
   avisos: AvisosConversacion,
   ahora: () => Date = () => new Date()
 ) {
-  async function comentar(ticketId: string, autor: ActorHistorial, texto: string): Promise<void> {
+  async function comentar(ticketId: string, autor: ActorHistorial, texto: string, adjuntos: string[] = []): Promise<void> {
     const validado = validarTextoComentario(texto);
     if (!validado.ok) throw new ComentarioInvalidoError(validado.error);
+
+    if (adjuntos.length > MAX_ADJUNTOS_COMENTARIO) {
+      throw new ComentarioInvalidoError(`Puedes adjuntar hasta ${MAX_ADJUNTOS_COMENTARIO} archivos por mensaje.`);
+    }
 
     const id = await repo.crear(ticketId, {
       autorUid: autor.uid,
@@ -24,6 +28,7 @@ export function createConversacionService(
       tipo: "comentario",
       creadoEn: ahora().toISOString(),
       eliminado: false,
+      ...(adjuntos.length > 0 ? { adjuntos } : {}),
     });
     await avisos.comentarioCreado(ticketId, id).catch(() => {});
   }

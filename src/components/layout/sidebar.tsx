@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, ClipboardList, PlusCircle, BookOpen, BarChart2,
-  Settings, LogOut, ClipboardCheck, ChevronLeft, Sun, Moon, X,
+  Settings, LogOut, ClipboardCheck, ChevronLeft, Sun, Moon, X, CalendarCheck,
 } from "lucide-react";
+import { useConteoMiDia } from "@/hooks/use-conteo-mi-dia";
+import { ROLES_MI_DIA } from "@/domain/tickets/pendientes-rules";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { useAuthStore, type Role } from "@/stores/auth";
@@ -29,6 +31,7 @@ const ROLES_SIN_SOLO_RESUMEN: Role[] = ["solicitante", "gerente_area", "gerente_
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Inicio",              href: "/",              icon: Home,          exact: true, roles: ROLES_SIN_SOLO_RESUMEN },
+  { label: "Mi día",              href: "/mi-dia",         icon: CalendarCheck, roles: ROLES_MI_DIA },
   { label: "Dashboard",           href: "/dashboard",      icon: BarChart2,    roles: ROLES_DASHBOARD },
   { label: "Tickets",             href: "/tickets",        icon: ClipboardList, roles: ROLES_SIN_SOLO_RESUMEN },
   { label: "Nuevo ticket",        href: "/tickets/nuevo",  icon: PlusCircle,   roles: ROLES_SIN_SOLO_RESUMEN },
@@ -79,6 +82,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const puedeAdministrar = usePermiso("administrar_sistema");
   const puedeConfigurar = puedeUsuarios || puedeMantenimiento || puedeAdministrar;
   const { marca } = useMarca();
+  const conteoMiDia = useConteoMiDia();
 
   useEffect(() => {
     setMounted(true);
@@ -176,6 +180,17 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 {!effectiveCollapsed && <span className="truncate">{item.label}</span>}
+                {item.href === "/mi-dia" && conteoMiDia > 0 && (
+                  <span
+                    aria-label={`${conteoMiDia} pendientes`}
+                    className={cn(
+                      "rounded-full bg-danger px-1.5 text-[11px] font-semibold leading-5 text-danger-foreground tabular-nums",
+                      effectiveCollapsed ? "absolute right-1 top-1 min-w-4 text-center leading-4" : "ml-auto"
+                    )}
+                  >
+                    {conteoMiDia > 99 ? "99+" : conteoMiDia}
+                  </span>
+                )}
               </Link>
             );
           })}
