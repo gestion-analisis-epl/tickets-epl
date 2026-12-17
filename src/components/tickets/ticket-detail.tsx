@@ -138,6 +138,9 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
   const [descripcionForm, setDescripcionForm] = useState("");
   const [nuevosArchivos, setNuevosArchivos] = useState<UploadingFile[]>([]);
   const [docsExistentesForm, setDocsExistentesForm] = useState<string[]>([]);
+  // Solo se borran de Storage los documentos que la persona quito a proposito en esta edicion. Un archivo que llego
+  // mientras tenia la edicion abierta (por ejemplo, subido desde la conversacion) no se toca.
+  const [docsQuitadosForm, setDocsQuitadosForm] = useState<string[]>([]);
   const [savingSolicitud, setSavingSolicitud] = useState(false);
   const [solicitudError, setSolicitudError] = useState<string | null>(null);
 
@@ -402,11 +405,13 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
 
   function handleIniciarEdicionSolicitud() {
     setDocsExistentesForm(ticket!.documentacion);
+    setDocsQuitadosForm([]);
     setEditingSolicitud(true);
   }
 
   function handleEliminarDocExistente(url: string) {
     setDocsExistentesForm((prev) => prev.filter((u) => u !== url));
+    setDocsQuitadosForm((prev) => (prev.includes(url) ? prev : [...prev, url]));
   }
 
   function handleCancelarEdicionSolicitud() {
@@ -414,6 +419,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     setSolicitudError(null);
     setNuevosArchivos([]);
     setDocsExistentesForm(ticket!.documentacion);
+    setDocsQuitadosForm([]);
     setAreaEmpresaForm(ticket!.areaEmpresa);
     setServicioIdForm(ticket!.servicioId);
     setDescripcionForm(ticket!.descripcion);
@@ -442,16 +448,19 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
     setSolicitudError(null);
     try {
       const nuevosUrls = nuevosArchivos.filter((f) => f.status === "done" && f.url).map((f) => f.url!);
-      const docsEliminados = ticket!.documentacion.filter((u) => !docsExistentesForm.includes(u));
+      const docsEliminados = docsQuitadosForm.filter((u) => ticket!.documentacion.includes(u));
+      // Lo que ya esta en el ticket y nadie quito se conserva, aunque haya llegado despues de abrir la edicion.
+      const docsConservados = ticket!.documentacion.filter((u) => !docsEliminados.includes(u));
+      const documentacionFinal = Array.from(new Set([...docsConservados, ...nuevosUrls]));
 
       if (soloDocumentosPreCierre) {
-        await updateTicketDocumentos(id, actor, [...docsExistentesForm, ...nuevosUrls]);
+        await updateTicketDocumentos(id, actor, documentacionFinal);
       } else {
         await updateTicketSolicitud(id, actor, {
           areaEmpresa: areaEmpresaForm,
           servicioId: servicioIdForm,
           descripcion: descripcionForm,
-          documentacion: [...docsExistentesForm, ...nuevosUrls],
+          documentacion: documentacionFinal,
           camposAdicionales: armarCamposAdicionales(camposEdicion, respuestasForm),
         });
       }
@@ -459,6 +468,7 @@ export function TicketDetail({ id, ejemplo }: { id: string; ejemplo?: Ticket }) 
       await Promise.all(docsEliminados.map((url) => deleteTicketDocumentByUrl(url).catch(() => {})));
 
       setNuevosArchivos([]);
+      setDocsQuitadosForm([]);
       setEditingSolicitud(false);
     } catch {
       setSolicitudError("No se pudo guardar. Intenta de nuevo.");

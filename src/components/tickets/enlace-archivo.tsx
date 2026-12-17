@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Eye, FileText, X } from "lucide-react";
+import { AlertTriangle, Download, Eye, FileText, X } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { archivoExiste, marcarArchivoFaltante } from "@/lib/archivos-existentes";
 import { esUrlStorageSegura } from "@/lib/storage-ruta";
 
 function nombreDeUrl(url: string): string {
@@ -22,6 +23,8 @@ function sePuedeVer(nombre: string): "pdf" | "imagen" | null {
   return null;
 }
 
+class ArchivoFaltante extends Error {}
+
 async function pedirArchivo(url: string): Promise<Blob> {
   const idToken = await auth.currentUser?.getIdToken();
   if (!idToken) throw new Error("Tu sesión expiró. Recarga la página.");
@@ -30,6 +33,10 @@ async function pedirArchivo(url: string): Promise<Blob> {
     headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
   });
+  if (res.status === 404) {
+    marcarArchivoFaltante(url);
+    throw new ArchivoFaltante();
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     throw new Error(data?.error ?? "No se pudo abrir el archivo.");
@@ -44,7 +51,16 @@ export function EnlaceArchivo({ url, etiqueta }: { url: string; etiqueta?: strin
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [falta, setFalta] = useState(false);
+
   useEffect(() => () => { if (viendo) URL.revokeObjectURL(viendo); }, [viendo]);
+
+  useEffect(() => {
+    if (!esUrlStorageSegura(url)) return;
+    let vigente = true;
+    archivoExiste(url).then((existe) => { if (vigente) setFalta(!existe); });
+    return () => { vigente = false; };
+  }, [url]);
 
   if (!esUrlStorageSegura(url)) {
     return (
@@ -55,13 +71,29 @@ export function EnlaceArchivo({ url, etiqueta }: { url: string; etiqueta?: strin
     );
   }
 
+  if (falta) {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="inline-flex items-center gap-1.5 text-sm text-muted line-through">
+          <FileText className="h-3.5 w-3.5" />
+          {nombre}
+        </span>
+        <span className="inline-flex items-center gap-1 rounded bg-danger/10 px-1.5 py-0.5 text-xs text-danger">
+          <AlertTriangle className="h-3 w-3" /> Archivo no disponible
+        </span>
+        <span className="text-xs text-muted">Pide que lo vuelvan a subir.</span>
+      </span>
+    );
+  }
+
   async function ver() {
     setCargando(true);
     setError(null);
     try {
       setViendo(URL.createObjectURL(await pedirArchivo(url)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo abrir el archivo.");
+      if (e instanceof ArchivoFaltante) setFalta(true);
+      else setError(e instanceof Error ? e.message : "No se pudo abrir el archivo.");
     } finally {
       setCargando(false);
     }
@@ -80,7 +112,8 @@ export function EnlaceArchivo({ url, etiqueta }: { url: string; etiqueta?: strin
       a.remove();
       setTimeout(() => URL.revokeObjectURL(objeto), 10000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo descargar el archivo.");
+      if (e instanceof ArchivoFaltante) setFalta(true);
+      else setError(e instanceof Error ? e.message : "No se pudo descargar el archivo.");
     } finally {
       setCargando(false);
     }
