@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldAlert, FileText, Trash2, Pencil, Download } from "lucide-react";
+import { Loader2, ShieldAlert, Trash2, Pencil, Download } from "lucide-react";
 import { useAuthStore } from "@/stores/auth";
 import { AutorArchivo } from "./autor-archivo";
 import { useArchivosTicket } from "@/hooks/use-archivos-ticket";
@@ -55,7 +55,7 @@ import {
   usaFormularioAlta,
 } from "@/lib/data/arrendamientos-temporal";
 import { isAdminRole, ocultaSla } from "@/types/user";
-import { esUrlStorageSegura } from "@/lib/storage-ruta";
+import { EnlaceArchivo } from "./enlace-archivo";
 import { slaEnPausa } from "@/domain/tickets/sla-pausa-rules";
 import { bloqueadoPorPreCierre, documentosEditablesPorDueno, solicitudEditable } from "@/domain/tickets/etapa-permisos-rules";
 import { actorDesdeSesion, puedeVerHistorial, puedeVerHistorialFiltrado } from "@/domain/tickets/historial-rules";
@@ -78,26 +78,7 @@ function nombreArchivo(url: string): string {
 }
 
 function EnlaceDocumento({ url, etiqueta }: { url: string; etiqueta: string }) {
-  if (!esUrlStorageSegura(url)) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-sm text-muted">
-        <FileText className="h-3.5 w-3.5" />
-        {etiqueta}
-        <span className="text-xs">(enlace no valido)</span>
-      </span>
-    );
-  }
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-    >
-      <FileText className="h-3.5 w-3.5" />
-      {etiqueta}
-    </a>
-  );
+  return <EnlaceArchivo url={url} etiqueta={etiqueta} />;
 }
 
 // Campo del contrato que nunca se capturo (tickets anteriores al formulario).

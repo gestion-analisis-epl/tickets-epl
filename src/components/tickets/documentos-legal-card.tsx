@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
-import { esUrlStorageSegura } from "@/lib/storage-ruta";
+import { EnlaceArchivo } from "./enlace-archivo";
 import { nombreDeUrl } from "@/domain/documentos/nombre-url";
 import type { RegistroArchivoGuardado } from "@/types/archivo";
 import { AutorArchivo } from "./autor-archivo";
@@ -94,14 +94,7 @@ export function DocumentosLegalCard({ ticketId, documentos, editable, registros,
         <ul className="space-y-1.5">
           {documentos.map((url) => (
             <li key={url} className="flex flex-wrap items-center gap-2">
-              {esUrlStorageSegura(url) ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
-                  <FileText className="h-3.5 w-3.5" />
-                  {nombreDeUrl(url) || "Documento"}
-                </a>
-              ) : (
-                <span className="text-sm text-muted">{nombreDeUrl(url) || "Documento"} (enlace no válido)</span>
-              )}
+              <EnlaceArchivo url={url} etiqueta={nombreDeUrl(url) || "Documento"} />
               <AutorArchivo url={url} registros={registros} />
               {editable && (
                 <button

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { FileDropzone, type UploadingFile } from "@/components/ui/file-dropzone";
-import { esUrlStorageSegura } from "@/lib/storage-ruta";
+import { EnlaceArchivo } from "./enlace-archivo";
 import { nombreDeUrl } from "@/domain/documentos/nombre-url";
 import { useAuthStore } from "@/stores/auth";
 import { useComentarios } from "@/hooks/use-comentarios";
@@ -215,14 +215,7 @@ export function ConversacionPanel({ ticketId, escribible, adjuntos }: { ticketId
                       <ul className="mt-2 space-y-1">
                         {c.adjuntos!.map((url) => (
                           <li key={url}>
-                            {esUrlStorageSegura(url) ? (
-                              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
-                                <FileText className="h-3.5 w-3.5" />
-                                {nombreDeUrl(url) || "Documento"}
-                              </a>
-                            ) : (
-                              <span className="text-sm text-muted">{nombreDeUrl(url) || "Documento"} (enlace no válido)</span>
-                            )}
+                            <EnlaceArchivo url={url} etiqueta={nombreDeUrl(url) || "Documento"} />
                           </li>
                         ))}
                       </ul>
